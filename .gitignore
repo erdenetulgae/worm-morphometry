@@ -12,6 +12,7 @@ renamed_v2/
 # ---- regenerable / large intermediates ----
 __pycache__/
 *.pyc
+*.egg-info/
 .ipynb_checkpoints/
 *.npz
 supp_grids/
@@ -22,3 +23,7 @@ qc_review_crops/
 .~lock.*#
 .DS_Store
 *.bak
+
+# ---- local environments (never tracked) ----
+.venv/
+.venv-*/

@@ -68,8 +68,18 @@ def geometric_gate(
     area_factor: float = 2.2,
     length_factor: float = 2.5,
 ) -> pd.DataFrame:
-    """Apply the deterministic geometric QC gate (rings, branches, per-condition size clumps)."""
-    out = flag_clumps_and_rings(df, branch_threshold=branch_threshold)
+    """Apply the full deterministic geometric QC gate.
+
+    The three rules run in the order ``docs/METHODS.md`` documents them:
+
+    1. per-image plausibility - an object longer than 3x its own image's median;
+    2. rings and branched clumps - a skeleton cycle, or skeleton off the longest path;
+    3. per-condition size clumps - width, area or length far above the condition median.
+
+    Each rule only touches objects the previous ones left unflagged.
+    """
+    out, _ = apply_plausibility_guard(df, factor=3.0)
+    out = flag_clumps_and_rings(out, branch_threshold=branch_threshold)
     unflagged = out[out["qc_flag"] == ""]
     if unflagged.empty:
         return out
