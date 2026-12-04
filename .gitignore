@@ -4,6 +4,7 @@ renamed/
 renamed_v2/
 *.JPG
 *.jpg
+!examples/frames/*.jpg
 *.AVI
 *.avi
 *.mp4

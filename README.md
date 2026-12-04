@@ -1,0 +1,169 @@
+# worm-morphometry
+
+Brightfield segmentation and body morphometry for *C. elegans* RNAi screens.
+
+Plate photographs go in; per-animal body length and midbody width come out; a blinded
+human review decides which segmentations were good enough to count. Built for an RNAi
+screen of **dpy-5**, **unc-22** and **bli-3** in three genetic backgrounds, where a
+Dumpy phenotype (short and fat) is the readout of interest.
+
+The measurements and every figure and statistic in this repository come from this
+pipeline. **[RECONCILIATION.md](RECONCILIATION.md) explains what was cut, what
+conflicted, and what this repository does not reproduce** — read it before quoting a
+number.
+
+## The pipeline
+
+```
+raw/  IMG_*.JPG  VID_*.AVI
+  │
+  │  1  ingest.rename_and_manifest        assign condition + frame names, write manifest.csv
+  │  2  ingest.calibrate_manifest         attach px/um per magnification
+  │  3  ingest.package_for_colab          zip the photographs + manifest for the GPU stage
+  ▼
+     ┌──────────────────────── off-machine: Google Colab, needs a GPU ────────────────────────┐
+     │  notebooks/colab_twardis_run.ipynb                                                      │
+     │  SAM2 (sam2.1-hiera-large) proposes masks; a ViT-H-14 classifier keeps the worm-like    │
+     │  ones. Input  = the zip, unpacked to MyDrive/rnai-practical/.                            │
+     │  Output = MyDrive/rnai-practical/out/twardis/{masks,qc,objects_downscaled.csv,           │
+     │           run_settings.json}.  Never writes into the photographs.                        │
+     └─────────────────────────────────────────────────────────────────────────────────────────┘
+  ▼   download out/twardis/ to colab_out/twardis/
+  │
+  │  4  measure.measure_masks             masks -> per-object table (length, width, QC flags)
+  │  5  review.run_review                 blinded accept/reject, the record's quality control
+  ▼
+per-object measurements  ->  analysis/  ->  results/
+```
+
+Steps 1–3 and 4–5 are one package with one CLI; the Colab stage is a notebook because it
+needs a GPU. Its exact input/output contract, including the two details that fail
+silently if you get them wrong, is in [docs/COLAB_HANDOFF.md](docs/COLAB_HANDOFF.md).
+
+## Install
+
+```bash
+pip install -e .          # or: pip install -r requirements.txt
+```
+
+Python 3.10+. The Colab stage is separate and installs its own GPU dependencies in the
+notebook. The only core dependency worth flagging is `scikit-image`, which `measure`
+needs to skeletonise masks.
+
+## Use
+
+```bash
+# 1-3: ingest.  Nothing in raw/ is modified unless you pass --move.
+python -m worm_morphometry rename    --src raw --out renamed
+python -m worm_morphometry calibrate --manifest renamed/manifest.csv --calibration config/calibration.csv
+python -m worm_morphometry package   --renamed renamed --out photos_for_colab.zip
+
+#   ... upload the zip to Drive, run notebooks/colab_twardis_run.ipynb,
+#       download out/twardis/ back to colab_out/twardis/ ...
+
+# 4: measure every segmented object.
+python -m worm_morphometry measure \
+    --masks colab_out/twardis/masks \
+    --objects colab_out/twardis/objects_downscaled.csv \
+    --manifest config/manifest.csv \
+    --calibration config/calibration.csv
+
+# 5: blinded review in a browser, then the summary.
+python -m worm_morphometry review --clicks qc_review
+python -m worm_morphometry review --clicks qc_review --analyze
+```
+
+`review` needs the original photographs, which are not shipped here (see below). Point
+it at your own with `--photos DIR`.
+
+Then run the analysis:
+
+```bash
+for s in analysis/*.py; do python "$s"; done
+```
+
+## Layout
+
+Organised by responsibility, not by pipeline order. There are no numbered scripts: a
+file's name says what it does.
+
+| module | responsibility |
+|---|---|
+| `config.py` | repository paths and typed loaders for the four tables in `config/` |
+| `ingest.py` | raw media → renamed files + manifest; calibration; Colab packaging |
+| `geometry.py` | **pure** skeleton, geodesic centreline, width profile, curl, and the QC diagnostics |
+| `qc.py` | **pure** filtering: plausibility guard, clump/ring flags, the geometric gate |
+| `measure.py` | masks + Colab objects + manifest → the per-object measurement table |
+| `arm.py` | the study's one analysis entry point: the body-length arm, and the wider reviewed set |
+| `summarise.py` | per-condition summary and control comparisons |
+| `statistics.py` | Kruskal-Wallis, Mann-Whitney, Holm, bootstrap, BIC mixture |
+| `figures.py` | every shipped figure, so `analysis/` is analysis and not matplotlib |
+| `review.py` | the blinded accept/reject server |
+
+`analysis/` holds ten thin drivers, each named for what it shows — `body_length_phenotype.py`,
+`cho2021_comparison.py`, `phenotype_heterogeneity.py`, `artefact_audit.py`,
+`length_matched_shape.py`, `exclusion_bound.py`, `heterogeneity_distributions.py`,
+`length_width_gating.py`, `supplementary_qc_grids.py`, `selector_benchmark.py`.
+
+### Two measurement decisions worth knowing
+
+- **Body length is the geodesic centreline length**, not the total skeleton length. On a
+  clumped object the total over-reads badly (1561 px in one measured case) because it
+  counts the second animal's skeleton too.
+- **Midbody width is the median diameter across the central 40% of that centreline**
+  (0.30–0.70), so it cannot land on a curled tip. `geometry.midbody_width` is the only
+  width definition in the codebase; an earlier version of this project had two.
+
+### Quality control, and why there are two of them
+
+- **The blinded human review is the arm's QC.** A person accepts or rejects each crop in
+  `review` without seeing the condition. The body-length arm is computed on what they kept.
+- **The geometric gate** (`qc.geometric_gate`) is the alternative, model-free cross-check:
+  a deterministic rule flagging rings, branched clusters and per-condition size outliers.
+  `analysis/artefact_audit.py` and `exclusion_bound.py` quantify how far it agrees with the
+  human call. Two methods that agree are worth more than either alone.
+
+## Data
+
+No laboratory images ship with this repository; `raw/`, `renamed/` and the review crops
+are gitignored. What does ship:
+
+- `config/` — the plate map, the condition table, the calibration table, and the manifest
+  of the 62 files that were renamed. All metadata, no image content.
+- `colab_out/twardis/` — the Colab masks, one copy, so the CPU-only steps run without a GPU.
+- `results/` — the measurement tables, the reports, and the figures in vector form.
+  Every file here is written by a script in this repository. The two exceptions are
+  `manual_qc_decisions.csv`, which is irreplaceable human judgement, and
+  `selector_benchmark.{csv,json}`, which needs the optional torch extras.
+
+## Results
+
+Six of the eighteen imaged conditions form the body-length arm. Against each strain's own
+empty-vector control, on blinded-QC-validated animals (301 reviewed, 215 kept):
+
+| strain | effect | Holm-adjusted p |
+|---|---|---|
+| N2 (wild type) | shorter under *dpy-5* | 0.0083 |
+| Strain A | shorter, and a two-component mixture (65% dumpy) | 0.00082 |
+| Strain B | no detectable response | 0.40 |
+
+Strain A also shows up as 50% of animals inside the Dumpy gate against 0% for its own
+control. A learned selector does **not** beat the deterministic geometric rule
+(F1 0.834 vs 0.855), which is why `analysis/selector_benchmark.py` documents the decision
+rather than shipping a model.
+
+## Limitations
+
+Stated in full in [RECONCILIATION.md](RECONCILIATION.md) §5. The three that matter most:
+
+- **n = 1 plate per condition.** Between-plate variance is not identifiable, so plate and
+  treatment are confounded for every condition. The fix is more plates, not more animals.
+- **No molecular readout of knockdown.** Knockdown is inferred from phenotype, never measured.
+- **Strain identities are unconfirmed.** A and B are hypothesised, on the basis of their
+  *dpy-5* responses, to be an enhanced-RNAi (Eri) and an RNAi-resistant background.
+
+## Citing and licence
+
+MIT — see [LICENSE](LICENSE). If you use this, cite the segmentation method it depends on:
+TWARDIS (Guisnet and Hendricks), built on SAM2 and on the SAM2-based mask generation
+pipeline from Hugging Face `transformers`.
