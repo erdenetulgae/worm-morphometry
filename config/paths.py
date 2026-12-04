@@ -70,7 +70,11 @@ def dpy_strain_pairs() -> list[tuple[str, str, str]]:
 
     Matches each control_EV plate to the probe_dpy plate sharing its strain.
     """
-    rows = _read_plates()
+    # Restricted to the body-length (dpy) arm on purpose. Plates outside it are
+    # different magnifications and different readouts, and arm 1 contributes two
+    # EV plates per strain (C1A/C1B, C2A/C2B), which would otherwise produce
+    # duplicate pairs and pull 0.67x plates into the 2.5x comparison.
+    rows = [r for r in _read_plates() if r["in_dpy_arm"] == "yes"]
     dpy_by_strain = {
         r["strain"]: r["condition"]
         for r in rows

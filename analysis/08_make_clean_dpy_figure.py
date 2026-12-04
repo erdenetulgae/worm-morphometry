@@ -7,6 +7,7 @@ import pandas as pd
 from scipy import stats
 import matplotlib
 matplotlib.use("Agg")
+matplotlib.rcParams["svg.hashsalt"] = "worm-morphometry"
 import matplotlib.pyplot as plt
 from matplotlib.gridspec import GridSpec
 
@@ -132,5 +133,5 @@ for j, (st, c_ev, c_dpy) in enumerate(STRAINS):
 out_png = FIGURES_DIR / "fig_dpy_clean.png"
 out_svg = FIGURES_DIR / "fig_dpy_clean.svg"
 fig.savefig(out_png, dpi=300, bbox_inches="tight")
-fig.savefig(out_svg, bbox_inches="tight")
+fig.savefig(out_svg, bbox_inches="tight", metadata={"Date": None})
 print("wrote", out_png, "and", out_svg)

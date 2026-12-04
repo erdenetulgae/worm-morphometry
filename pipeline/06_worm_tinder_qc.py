@@ -21,6 +21,7 @@ from urllib.parse import urlparse
 
 import matplotlib
 matplotlib.use("Agg")
+matplotlib.rcParams["svg.hashsalt"] = "worm-morphometry"
 import matplotlib.pyplot as plt
 from matplotlib.patches import Circle
 import numpy as np

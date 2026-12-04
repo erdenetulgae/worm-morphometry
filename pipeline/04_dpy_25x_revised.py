@@ -20,6 +20,7 @@ from skimage.measure import euler_number, regionprops
 from skimage.morphology import skeletonize
 import matplotlib
 matplotlib.use("Agg")
+matplotlib.rcParams["svg.hashsalt"] = "worm-morphometry"
 import matplotlib.pyplot as plt
 from matplotlib.patches import Circle
 from PIL import Image, ImageOps

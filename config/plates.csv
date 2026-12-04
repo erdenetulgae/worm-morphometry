@@ -1,19 +1,22 @@
-condition,strain,feed,role,magnification,in_dpy_arm,notes
-C6,JR667,dpy-5,probe_dpy,2.5,no,"JR667 seam-cell marker strain; only 3 frames; the fewer-adults observation was not quantified"
-C7,N2,gfp,control_gfp,2.5,no,"negative control in a marker-free strain (not a positive control - no GFP to dim)"
-C8,N2,EV,control_EV,2.5,yes,"L4440 empty vector"
-C9,N2,dpy-5,probe_dpy,2.5,yes,"anomalous plate: N2 responds to unc-22 (C10) but not dpy-5 here - see dry lab log, unresolved"
-C10,N2,unc-22,probe_unc,0.67,no,"video only - twitching scored by eye"
-C11,N2,bli-3,probe_bli,,no,"magnification never recorded; excluded from all quantitative work"
-C12,A,EV,control_EV,2.5,yes,
-C13,A,dpy-5,probe_dpy,2.5,yes,"two-population mixture, 65% dumpy - see heterogeneity report"
-C14,unknown,unknown,unknown,0.67,no,"video only"
-C15,unknown,unknown,unknown,1.4,no,
-C16,B,EV,control_EV,2.5,yes,
-C17,B,dpy-5,probe_dpy,2.5,yes,"flat response vs C16"
-C18,B,unc-22,probe_unc,0.67,no,"video only"
-C19,unknown,unknown,unknown,0.67,no,
-C1A,unknown,unknown,unknown,0.67,no,"possibly arm 1 (SCM::GFP series) - UNCONFIRMED"
-C1B,unknown,unknown,unknown,0.67,no,"possibly arm 1 (SCM::GFP series) - UNCONFIRMED"
-C1C,unknown,unknown,unknown,0.67,no,"possibly arm 1 (SCM::GFP series) - UNCONFIRMED"
-C1D,unknown,unknown,unknown,0.67,no,"possibly arm 1 (SCM::GFP series) - UNCONFIRMED"
+condition,strain,feed,role,magnification,in_dpy_arm,rnai_plates,control_type,readout,imaged,notes
+C1A,JR667,EV (L4440),control_EV,0.67,no,2,Negative control,Seam cell count,yes,"arm 1; plate 1 of 2 for C1"
+C1B,JR667,EV (L4440),control_EV,0.67,no,2,Negative control,Seam cell count,yes,"arm 1; plate 2 of 2 for C1"
+C2A,JR667,unc-62,probe_unc62,,no,2,Test,Seam cell count,no,"arm 1; plate 1 of 2 for C2; image 1997 never captured"
+C2B,JR667,unc-62,probe_unc62,,no,2,Test,Seam cell count,no,"arm 1; plate 2 of 2 for C2; image 1998 never captured"
+C3,JR667,unknown,unknown,,no,1,unknown,unknown,no,"appears in the imaging list as 1999 but is absent from the condition table; treat as unused"
+C4,JR667,unc-62 (30% dilution),probe_unc62,,no,1,Test,Seam cell count,no,"arm 1; image 2000 never captured"
+C5,JR667,gfp,control_gfp,,no,1,Positive control,Seam cell fluorescence,UNRESOLVED,"arm 1; no image ID assigned - see UNRESOLVED.md"
+C6,JR667,dpy-5,probe_dpy,2.5,no,1,Positive control,Body length,yes,"arm 2; JR667 is the seam-cell marker strain, so this is a dpy-5 readout in a marker background"
+C7,N2,gfp,control_gfp,2.5,no,1,Specificity control,Body length + twitching + blistering,yes,"spec ctrl in a marker-free strain; not a positive control, there is no GFP to dim"
+C8,N2,EV (L4440),control_EV,2.5,yes,1,Negative control,Body length + twitching + blistering,yes,"L4440 empty vector"
+C9,N2,dpy-5,probe_dpy,2.5,yes,1,Positive control,Body length,yes,"anomalous: N2 responds to unc-22 (C10) but not to dpy-5 here; unresolved, see dry lab log"
+C10,N2,unc-22,probe_unc22,0.67,no,1,Positive control,% twitching,yes,"video only; scored by eye"
+C11,N2,bli-3,probe_bli3,,no,1,Positive control,Blistering (qualitative),yes,"magnification never recorded; excluded from all quantitative work"
+C12,A,EV (L4440),control_EV,2.5,yes,1,Negative control,Body length + twitching + blistering,yes,
+C13,A,dpy-5,probe_dpy,2.5,yes,1,Test,Body length,yes,"two-population mixture, 65% dumpy; see heterogeneity report"
+C14,A,unc-22,probe_unc22,0.67,no,1,Test,% twitching,yes,"video only"
+C15,A,bli-3,probe_bli3,1.4,no,1,Test,Blistering (qualitative),yes,
+C16,B,EV (L4440),control_EV,2.5,yes,1,Negative control,Body length + twitching + blistering,yes,
+C17,B,dpy-5,probe_dpy,2.5,yes,1,Test,Body length,yes,"flat response vs C16"
+C18,B,unc-22,probe_unc22,0.67,no,1,Test,% twitching,yes,"video only"
+C19,B,bli-3,probe_bli3,0.67,no,1,Test,Blistering (qualitative),yes,

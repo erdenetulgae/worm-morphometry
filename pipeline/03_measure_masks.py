@@ -32,6 +32,7 @@ from pathlib import Path
 import matplotlib
 
 matplotlib.use("Agg")
+matplotlib.rcParams["svg.hashsalt"] = "worm-morphometry"
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -42,7 +43,7 @@ from skimage.measure import label, regionprops
 from skimage.morphology import skeletonize
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from config.paths import control_conditions
+from config.paths import RESULTS_DIR, control_conditions
 
 
 def skeleton_length(mask: np.ndarray) -> float:
@@ -76,11 +77,15 @@ def main() -> int:
     ap.add_argument("--masks", required=True, type=Path, help="folder of *_mask.png from Colab")
     ap.add_argument("--objects", type=Path, required=True, help="objects_downscaled.csv from Colab")
     ap.add_argument("--manifest", type=Path, required=True)
-    ap.add_argument("--out", type=Path, default=Path("results"))
+    ap.add_argument("--out", type=Path, default=RESULTS_DIR,
+                    help="results root; tables/ and figures/ are created inside it")
     ap.add_argument("--calibration", type=Path, default=None, help="csv: magnification,px_per_um")
     ap.add_argument("--min-area", type=int, default=200, help="drop objects smaller than this (downscaled px)")
     args = ap.parse_args()
-    args.out.mkdir(parents=True, exist_ok=True)
+    tables = args.out / "tables"
+    figures = args.out / "figures"
+    tables.mkdir(parents=True, exist_ok=True)
+    figures.mkdir(parents=True, exist_ok=True)
 
     obj = pd.read_csv(args.objects)
     man = pd.read_csv(args.manifest)[["filename", "condition", "frame", "magnification"]]
@@ -155,7 +160,7 @@ def main() -> int:
             bad = g["length_px"] > 3.0 * med
             per_object.loc[g.index[bad], "qc_flag"] = "long_outlier"
     n_flag = int((per_object["qc_flag"] != "").sum())
-    per_object.to_csv(args.out / "per_object.csv", index=False)
+    per_object.to_csv(tables / "per_object.csv", index=False)
     per_object = per_object[per_object["qc_flag"] == ""].copy()
 
     metric = "length_um" if per_object["length_um"].notna().any() else "length_px"
@@ -171,7 +176,7 @@ def main() -> int:
         )
         .sort_index()
     )
-    per_cond.to_csv(args.out / "per_condition.csv")
+    per_cond.to_csv(tables / "per_condition.csv")
 
     lines = [f"metric = {metric}   (n objects = {len(per_object)})",
              f"excluded by plausibility guard (length > 3x that image's median): {n_flag}", "",
@@ -182,18 +187,27 @@ def main() -> int:
         lines.append(f"Kruskal-Wallis across conditions: H={h:.2f}, p={p:.4g}")
     ev_control = set(control_conditions())
     for cond, g in per_object.groupby("condition"):
-        ctrl = per_object[per_object["condition"].isin(ev_control)][metric].dropna()
+        # Pool EV controls at the SAME magnification only. Lengths and widths are
+        # not comparable across magnifications, and arm 1 contributes 0.67x EV
+        # plates (C1A/C1B) that must not enter a 2.5x comparison.
+        mags = g["magnification"].dropna().unique()
+        if len(mags):
+            same_mag = per_object["magnification"].isin(mags)
+        else:
+            same_mag = per_object["magnification"].isna()
+        ctrl = per_object[same_mag & per_object["condition"].isin(ev_control)][metric].dropna()
         vals = g[metric].dropna()
         if cond in ev_control or len(ctrl) < 3 or len(vals) < 3:
             continue
         u, p = stats.mannwhitneyu(vals, ctrl, alternative="two-sided")
-        lines.append(f"{cond} vs pooled EV control: Mann-Whitney U={u:.0f}, p={p:.4g}")
+        lines.append(f"{cond} vs same-magnification EV control: Mann-Whitney U={u:.0f}, p={p:.4g}")
     lines.append("")
     lines.append("Caveats to carry into the write-up:")
     lines.append("- skeleton length over-reads curved worms vs a manual call (report major_axis_px alongside).")
     lines.append("- width:length ratio is the stage-robust dumpy metric; absolute length is stage-dependent.")
     lines.append("- if no calibration.csv was supplied, lengths are in pixels and comparable only within one magnification.")
-    (args.out / "stats.txt").write_text("\n".join(lines) + "\n")
+    lines.append("- EV controls are pooled within the tested condition's own magnification only; cross-magnification pooling is not valid.")
+    (tables / "stats.txt").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 
     fig, axes = plt.subplots(1, 2, figsize=(13, 4.5))
@@ -209,8 +223,8 @@ def main() -> int:
     for ax in axes:
         ax.tick_params(axis="x", rotation=90)
     fig.tight_layout()
-    fig.savefig(args.out / "dpy_figure.png", dpi=200)
-    print(f"\nwrote {args.out}/per_object.csv, per_condition.csv, stats.txt, dpy_figure.png")
+    fig.savefig(figures / "dpy_figure.png", dpi=200)
+    print(f"\nwrote {tables}/per_object.csv, per_condition.csv, stats.txt and {figures}/dpy_figure.png")
     return 0
 
 

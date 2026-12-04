@@ -35,6 +35,7 @@ import numpy as np
 from scipy import stats
 import matplotlib
 matplotlib.use("Agg")
+matplotlib.rcParams["svg.hashsalt"] = "worm-morphometry"
 import matplotlib.pyplot as plt
 from matplotlib.gridspec import GridSpec
 
@@ -270,7 +271,7 @@ def main():
                  fontsize=12, fontweight="bold")
     png = FIGURES_DIR / "fig_phenotype_heterogeneity.png"
     fig.savefig(png, dpi=300)
-    fig.savefig(FIGURES_DIR / "fig_phenotype_heterogeneity.svg")
+    fig.savefig(FIGURES_DIR / "fig_phenotype_heterogeneity.svg", metadata={"Date": None})
     print("wrote", png)
     print("wrote", TABLES_DIR / "heterogeneity_report.txt")
 

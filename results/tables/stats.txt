@@ -20,19 +20,17 @@ C8         59   134.883042  44.281035     128.225397         0.088197        44.
 C9         39   167.910317  88.350640     136.124892         0.078632        42.888006
 
 Kruskal-Wallis across conditions: H=77.94, p=2.683e-11
-C13 vs pooled EV control: Mann-Whitney U=1537, p=1.129e-05
-C15 vs pooled EV control: Mann-Whitney U=2014, p=0.1452
-C17 vs pooled EV control: Mann-Whitney U=4321, p=0.0001684
-C19 vs pooled EV control: Mann-Whitney U=2189, p=0.5778
-C1A vs pooled EV control: Mann-Whitney U=112, p=0.04491
-C1B vs pooled EV control: Mann-Whitney U=1865, p=0.04303
-C1C vs pooled EV control: Mann-Whitney U=4820, p=0.3444
-C1D vs pooled EV control: Mann-Whitney U=3576, p=0.02401
-C6 vs pooled EV control: Mann-Whitney U=102, p=0.1383
-C7 vs pooled EV control: Mann-Whitney U=1856, p=0.5073
-C9 vs pooled EV control: Mann-Whitney U=2639, p=0.9092
+C13 vs same-magnification EV control: Mann-Whitney U=1537, p=1.129e-05
+C17 vs same-magnification EV control: Mann-Whitney U=4321, p=0.0001684
+C19 vs same-magnification EV control: Mann-Whitney U=738, p=0.0649
+C1C vs same-magnification EV control: Mann-Whitney U=1626, p=0.01608
+C1D vs same-magnification EV control: Mann-Whitney U=1353, p=0.5682
+C6 vs same-magnification EV control: Mann-Whitney U=102, p=0.1383
+C7 vs same-magnification EV control: Mann-Whitney U=1856, p=0.5073
+C9 vs same-magnification EV control: Mann-Whitney U=2639, p=0.9092
 
 Caveats to carry into the write-up:
 - skeleton length over-reads curved worms vs a manual call (report major_axis_px alongside).
 - width:length ratio is the stage-robust dumpy metric; absolute length is stage-dependent.
 - if no calibration.csv was supplied, lengths are in pixels and comparable only within one magnification.
+- EV controls are pooled within the tested condition's own magnification only; cross-magnification pooling is not valid.

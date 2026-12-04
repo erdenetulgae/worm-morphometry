@@ -30,6 +30,7 @@ from scipy import stats
 from scipy.signal import find_peaks
 import matplotlib
 matplotlib.use("Agg")
+matplotlib.rcParams["svg.hashsalt"] = "worm-morphometry"
 import matplotlib.pyplot as plt
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -172,7 +173,7 @@ def main():
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
     png = FIGURES_DIR / "fig_heterogeneity_rug.png"
     fig.savefig(png, dpi=300)
-    fig.savefig(FIGURES_DIR / "fig_heterogeneity_rug.svg")
+    fig.savefig(FIGURES_DIR / "fig_heterogeneity_rug.svg", metadata={"Date": None})
     fig.savefig(FIGURES_DIR / "fig_heterogeneity_rug.pdf")
     print("wrote", png)
 

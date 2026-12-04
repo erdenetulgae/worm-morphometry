@@ -12,6 +12,7 @@ import pandas as pd
 from scipy import stats
 import matplotlib
 matplotlib.use("Agg")
+matplotlib.rcParams["svg.hashsalt"] = "worm-morphometry"
 import matplotlib.pyplot as plt
 from matplotlib.gridspec import GridSpec
 from matplotlib.patches import Ellipse
@@ -194,5 +195,5 @@ fig.text(0.06, 0.455, "B. 2D morphometry (Width vs Length; 1.5-SD covariance ell
 out_png = FIGURES_DIR / "fig_dpy_final.png"
 out_svg = FIGURES_DIR / "fig_dpy_final.svg"
 fig.savefig(out_png, dpi=300, bbox_inches="tight")
-fig.savefig(out_svg, bbox_inches="tight")
+fig.savefig(out_svg, bbox_inches="tight", metadata={"Date": None})
 print("wrote", out_png, "and", out_svg)

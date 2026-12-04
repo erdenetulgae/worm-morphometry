@@ -16,6 +16,7 @@ from skimage import io
 from skimage.morphology import skeletonize
 import matplotlib
 matplotlib.use("Agg")
+matplotlib.rcParams["svg.hashsalt"] = "worm-morphometry"
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_pdf import PdfPages
 from matplotlib.patches import Circle
@@ -102,7 +103,15 @@ cache = {}
 
 def get_img_and_mask(fn: str):
     if fn not in cache:
-        im = ImageOps.exif_transpose(Image.open(PHOTOS / fn)).convert("RGB")
+        src = PHOTOS / fn
+        if not src.exists():
+            raise SystemExit(
+                f"Missing raw image: {src}\n"
+                "10_make_supp_worm_grids renders QC grids from the ORIGINAL photographs, which\n"
+                "are not shipped with this repository (lab images are gitignored). Copy your own\n"
+                "renamed/ directory next to this repo, or point PHOTOS at it, to run this script."
+            )
+        im = ImageOps.exif_transpose(Image.open(src)).convert("RGB")
         ms = io.imread(MASKS_DIR / f"{Path(fn).stem}_mask.png")
         if ms.ndim > 2:
             ms = ms[..., 0]
