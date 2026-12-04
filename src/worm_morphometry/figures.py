@@ -1019,7 +1019,7 @@ def figure_heterogeneity_rug(
         out_pdf = dest / "fig_heterogeneity_rug.pdf"
         fig.savefig(out_png, dpi=300)
         fig.savefig(out_svg, metadata={"Date": None})
-        fig.savefig(out_pdf)
+        fig.savefig(out_pdf, metadata={"CreationDate": None, "ModDate": None})
         plt.close(fig)
 
     return [out_png, out_svg, out_pdf]

@@ -17,6 +17,7 @@ __pycache__/
 *.npz
 supp_grids/
 bench_crops/
+supp_all_worms_qc.pdf
 qc_review_crops/
 
 # ---- editor / OS cruft ----
@@ -27,3 +28,7 @@ qc_review_crops/
 # ---- local environments (never tracked) ----
 .venv/
 .venv-*/
+
+# ---- produced by running the pipeline ----
+*.zip
+qc_review/
