@@ -1,0 +1,37 @@
+Are the empty-vector controls interchangeable?
+============================================
+
+Every condition in this study is a single plate, so a control plate that is not
+typical of its own strain cannot be told apart from a strain difference. This is
+the limitation that governs every between-condition statement here.
+
+The arm's empty-vector controls:
+  strain A    n= 24  median w:l 0.0796  IQR [0.0725, 0.0848]
+  strain B    n= 32  median w:l 0.0816  IQR [0.0768, 0.0839]
+  strain N2   n= 52  median w:l 0.0881  IQR [0.0813, 0.0982]
+
+Kruskal-Wallis across the controls: H=15.47, p=0.0004374
+  -> the controls are NOT interchangeable; no single baseline exists.
+
+Pairwise (Mann-Whitney, Holm across the 3 pairs):
+  A    vs B     p_raw=0.422  p_holm=0.422  indistinguishable
+  A    vs N2    p_raw=0.0004225  p_holm=0.001267  differ
+  B    vs N2    p_raw=0.004489  p_holm=0.008978  differ
+
+What the ambiguity does to a comparison:
+  penetrance = fraction of a strain's dpy-5 animals past a gate set at the p90
+  of a reference control distribution. Two defensible references disagree:
+
+  strain   own control  trusted ref   trusted ref = strains A, B
+  A              66.7%        66.7%   (trusted-ref 16/24, vs 10% expected, p=3.34e-11)
+  B              16.7%        16.7%   (trusted-ref 6/36, vs 10% expected, p=0.145)
+  N2              0.0%        25.9%   (trusted-ref 7/27, vs 10% expected, p=0.0147)
+
+Read this before quoting any between-strain contrast:
+  A reads as strongly responsive on both references, so that result does not turn on
+  the choice. The other strains change verdict with the reference, which is the point:
+  at one plate per condition the data cannot settle it, and no analysis can.
+
+The fix is experimental, not analytical: two or more plates per condition, and a
+per-strain positive control for knockdown so that 'no response' can be distinguished
+from 'no knockdown'.

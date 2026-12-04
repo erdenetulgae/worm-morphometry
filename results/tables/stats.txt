@@ -1,5 +1,7 @@
-metric = length_um   (n objects = 421)
-excluded by plausibility guard (length > 3x that image's median): 151
+metric = length_um   (n objects = 320 clean of 572 measured)
+excluded by the geometric gate, by rule: branched_cluster 86, long_outlier 4, ring_loop 9, size_clump 11   (total 110)
+  of which the per-image plausibility rule (length > 3x that image's median): 4
+excluded for having no condition (plate not in config/plates.csv): 142
 
             n  length_mean  length_sd  length_median  wl_ratio_median  width_median_px
 condition                                                                             
@@ -12,25 +14,19 @@ C17        36   154.641981  19.744527     156.104076         0.078677        47.
 C19        22   134.682686  37.715465     130.330693         0.149547        11.683282
 C1A         4   118.022105   8.734633     118.559610         0.160795        11.091169
 C1B        31   125.318992  16.515705     127.521402         0.140795        10.457732
-C1C        45   131.877361  39.432673     128.697287         0.132183         9.895454
-C1D        56   126.342458  35.087419     123.750215         0.141059        10.182338
 C6          3   122.396970   9.066804     117.811183         0.092418        44.848772
 C7         18   144.655123  35.628175     146.311183         0.084733        45.489600
 C8         52   121.509055  20.603504     125.468037         0.088132        43.547976
 C9         30   133.378088  27.664040     132.311183         0.080435        38.471045
 
-Kruskal-Wallis across conditions: H=103.30, p=3.792e-16
-C13 vs same-magnification EV control: Mann-Whitney U=578, p=9.342e-07
-C17 vs same-magnification EV control: Mann-Whitney U=3132, p=1.712e-07
-C19 vs same-magnification EV control: Mann-Whitney U=442, p=0.3544
-C1C vs same-magnification EV control: Mann-Whitney U=884, p=0.3493
-C1D vs same-magnification EV control: Mann-Whitney U=981, p=0.9967
-C6 vs same-magnification EV control: Mann-Whitney U=102, p=0.2643
-C7 vs same-magnification EV control: Mann-Whitney U=1248, p=0.07757
-C9 vs same-magnification EV control: Mann-Whitney U=1543, p=0.5886
-
 Caveats to carry into the write-up:
 - skeleton length over-reads curved worms vs a manual call (report major_axis_px alongside).
 - width:length ratio is the stage-robust dumpy metric; absolute length is stage-dependent.
 - if no calibration.csv was supplied, lengths are in pixels and comparable only within one magnification.
-- EV controls are pooled within the tested condition's own magnification only; cross-magnification pooling is not valid.
+- this table is descriptive. It carries no confirmatory test: every condition is one plate, so
+  plate and treatment are the same variable and no contrast here separates the two.
+- the empty-vector controls are NOT interchangeable and must not be pooled across strains.
+  N2 (C8) median w:l 0.0881, A (C12) 0.0796, B (C16) 0.0816; a Kruskal-Wallis across the
+  three gives H=15.47, p=0.0004, with N2 the outlier. See analysis/control_equivalence.py.
+- a condition must appear in config/plates.csv to be reported; anything else is excluded
+  rather than given a label, so a plate of unknown provenance cannot enter as a condition.

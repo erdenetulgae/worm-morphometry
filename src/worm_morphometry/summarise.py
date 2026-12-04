@@ -3,15 +3,20 @@ from __future__ import annotations
 
 import pandas as pd
 
-from .config import control_conditions
-from .statistics import kruskal, mannwhitney
+from .config import plate_conditions
 
 CAVEATS: tuple[str, ...] = (
     "Caveats to carry into the write-up:",
     "- skeleton length over-reads curved worms vs a manual call (report major_axis_px alongside).",
     "- width:length ratio is the stage-robust dumpy metric; absolute length is stage-dependent.",
     "- if no calibration.csv was supplied, lengths are in pixels and comparable only within one magnification.",
-    "- EV controls are pooled within the tested condition's own magnification only; cross-magnification pooling is not valid.",
+    "- this table is descriptive. It carries no confirmatory test: every condition is one plate, so",
+    "  plate and treatment are the same variable and no contrast here separates the two.",
+    "- the empty-vector controls are NOT interchangeable and must not be pooled across strains.",
+    "  N2 (C8) median w:l 0.0881, A (C12) 0.0796, B (C16) 0.0816; a Kruskal-Wallis across the",
+    "  three gives H=15.47, p=0.0004, with N2 the outlier. See analysis/control_equivalence.py.",
+    "- a condition must appear in config/plates.csv to be reported; anything else is excluded",
+    "  rather than given a label, so a plate of unknown provenance cannot enter as a condition.",
 )
 
 
@@ -68,40 +73,46 @@ def format_stats_report(
         else summarise_conditions(clean, chosen_metric)
     )
 
+    # Attribute the exclusions to the rule that actually made them. Reporting the total
+    # against one rule's name understates the per-object cost and misreads as 26% of objects
+    # being length outliers.
+    flag_counts = (
+        df.loc[df["qc_flag"].fillna("") != "", "qc_flag"].value_counts().to_dict()
+        if "qc_flag" in df.columns
+        else {}
+    )  # n_excluded is the same total; the breakdown below is what the write-up needs
+    n_uncond = int(flag_counts.pop("unconditioned", 0))
+    breakdown = ", ".join(f"{k} {v}" for k, v in sorted(flag_counts.items()))
+    n_plaus = int(flag_counts.get("long_outlier", 0))
+    n_gate = int(flag_counts.get("branched_cluster", 0) + flag_counts.get("size_clump", 0)
+                 + flag_counts.get("ring_loop", 0) + n_plaus)
     lines = [
-        f"metric = {chosen_metric}   (n objects = {len(clean)})",
-        f"excluded by plausibility guard (length > 3x that image's median): {n_excluded}",
-        "",
-        summary.to_string(),
-        "",
+        f"metric = {chosen_metric}   (n objects = {len(clean)} clean of {len(df)} measured)",
+        f"excluded by the geometric gate, by rule: {breakdown}   (total {n_gate})",
+        f"  of which the per-image plausibility rule (length > 3x that image's median): {n_plaus}",
     ]
-
-    groups = [
-        g[chosen_metric].dropna().values
-        for _, g in clean.groupby("condition")
-        if len(g[chosen_metric].dropna()) >= 3
-    ]
-    if len(groups) >= 3:
-        h_stat, p_val = kruskal(groups)
-        lines.append(f"Kruskal-Wallis across conditions: H={h_stat:.2f}, p={p_val:.4g}")
-
-    ev_control = set(control_conditions())
-    for cond, group in clean.groupby("condition"):
-        # Pool EV controls at the same magnification only.
-        mags = group["magnification"].dropna().unique()
-        if len(mags):
-            same_mag = clean["magnification"].isin(mags)
-        else:
-            same_mag = clean["magnification"].isna()
-        ctrl = clean[same_mag & clean["condition"].isin(ev_control)][chosen_metric].dropna()
-        vals = group[chosen_metric].dropna()
-        if cond in ev_control or len(ctrl) < 3 or len(vals) < 3:
-            continue
-        u_stat, p_val = mannwhitney(vals, ctrl)
+    if n_uncond:
         lines.append(
-            f"{cond} vs same-magnification EV control: Mann-Whitney U={u_stat:.0f}, p={p_val:.4g}"
+            f"excluded for having no condition (plate not in config/plates.csv): {n_uncond}"
         )
+    lines += ["", summary.to_string(), ""]
 
-    lines.append("")
+    # A condition has to be in the plate map to be reported. Anything else is a plate whose
+    # provenance is unresolved, and giving it a condition label is what let two non-existent
+    # conditions into this table once already.
+    known = set(plate_conditions())
+    unknown = sorted(set(clean["condition"]) - known)
+    if unknown:
+        counts = clean["condition"].value_counts()
+        lines.append(
+            "excluded from this table (no condition, or not in config/plates.csv): "
+            + ", ".join(
+                f"no condition ({int(counts.get(c, 0))})" if not str(c).strip()
+                else f"{c} ({int(counts.get(c, 0))})"
+                for c in unknown
+            )
+        )
+        lines.append("")
+
     lines.extend(CAVEATS)
     return "\n".join(lines) + "\n"

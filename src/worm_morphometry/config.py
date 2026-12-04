@@ -72,6 +72,15 @@ def px_per_um(magnification: float | str) -> float:
     )
 
 
+def plate_conditions() -> list[str]:
+    """Return every condition in plates.csv, in file order.
+
+    The authoritative condition set: anything measured but absent from this list has no
+    resolved provenance and must not be reported as a condition.
+    """
+    return [r["condition"] for r in _read_plates()]
+
+
 def dpy_conditions() -> list[str]:
     """Return conditions where in_dpy_arm == 'yes', in plates.csv order."""
     return [r["condition"] for r in _read_plates() if r["in_dpy_arm"] == "yes"]

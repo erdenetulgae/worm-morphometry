@@ -65,7 +65,23 @@ def measure_masks(
     masks_root = Path(masks_dir)
     obj = pd.read_csv(objects_csv)
     man = pd.read_csv(manifest_csv)[["filename", "condition", "frame", "magnification"]]
-    obj = obj.merge(man, on="filename", how="left", suffixes=("", "_man"))
+    # The manifest is the config-driven record of what was imaged; the Colab objects file is a
+    # snapshot of it taken at packaging time. The manifest wins, so a correction to config/
+    # propagates without re-running segmentation on the GPU. Objects with no manifest row have
+    # no condition: they are reported and excluded rather than silently attributed.
+    obj = obj.merge(man, on="filename", how="left", suffixes=("_colab", ""))
+    # The left join leaves NaN in the manifest's columns for any file without a manifest row,
+    # which silently upcasts integer columns to float: frame would be written as 1.0, not 1.
+    # Restore the integer dtype so the numbers keep their type and the tables stop churning.
+    obj["frame"] = pd.to_numeric(obj["frame"], errors="coerce").astype("Int64")
+    unassigned = sorted(obj.loc[obj["condition"].isna(), "filename"].unique().tolist())
+    if unassigned:
+        print(
+            f"WARN {len(unassigned)} file(s) have no manifest row, so their objects carry no "
+            f"condition and are excluded from every per-condition table: "
+            + ", ".join(unassigned[:6])
+            + (" ..." if len(unassigned) > 6 else "")
+        )
     cal = _load_calibration_map(calibration_csv)
 
     rows: list[dict[str, object]] = []
@@ -83,7 +99,7 @@ def measure_masks(
             str(group["magnification"].iloc[0])
             if pd.notna(group["magnification"].iloc[0])
             else ""
-        )
+        )  # from the manifest (see the merge above)
         px_per_um = cal.get(mag)
 
         for prop in regionprops(masks):
@@ -137,6 +153,10 @@ def measure_masks(
     # The full deterministic gate, so qc_flag is final in this table and nothing
     # downstream has to re-read masks to decide what a clean object is.
     per_object = geometric_gate(per_object)
+    # A plate with no manifest row has no resolved condition. Keep its objects in the record
+    # but flag them: nothing disappears from per_object.csv, and no plate of unknown
+    # provenance can be reported under a condition label.
+    per_object.loc[per_object["condition"].isna(), "qc_flag"] = "unconditioned"
     return per_object[OUTPUT_COLUMNS]
 
 

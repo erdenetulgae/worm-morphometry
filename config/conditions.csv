@@ -1,8 +1,6 @@
 condition,kind,first,last,magnification
 C1A,image,1995,1995,0.67
 C1B,image,1996,1996,0.67
-C1C,image,2013,2013,0.67
-C1D,image,2014,2014,0.67
 C6,image,2032,2033,2.5
 C7,image,2065,2070,2.5
 C8,image,2043,2049,2.5

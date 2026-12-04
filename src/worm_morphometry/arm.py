@@ -85,6 +85,11 @@ def load_dpy_arm(
         arm = arm[arm["qc_flag"].fillna("") == ""].copy()
     arm = arm.reset_index(drop=True)
 
+    # per_object.csv also holds plates with no condition, and therefore no frame, which makes
+    # pandas read the entire frame column as float. Every plate in the arm has frames, so
+    # restore the integer dtype: otherwise the table is rewritten as 1.0 and churns on every run.
+    arm["frame"] = pd.to_numeric(arm["frame"], errors="coerce").astype("Int64")
+
     if write:
         tables = Path(tables_dir) if tables_dir is not None else TABLES_DIR
         out_path = tables / "body_length_arm.csv" if write is True else Path(write)

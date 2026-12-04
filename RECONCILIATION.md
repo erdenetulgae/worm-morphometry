@@ -199,11 +199,19 @@ Three further limitations a reader should carry:
 
 An honest record names what it does not know.
 
-- **Images 2013 and 2014 are labelled `C1C`/`C1D` in the manifest, and neither
-  condition exists.** They are real, dense frames (73 and 67 objects). The imaging
-  list assigns no condition to them, and arm 1's `C5` is the one condition without an
-  image ID, so `C5` is the natural candidate - but that is an inference, not a record,
-  so the labels are left as found rather than guessed.
+- **Images 2013 and 2014 carry no resolved condition.** They are real, dense frames (74 and
+  68 objects). They were labelled `C1C`/`C1D` in the manifest and neither condition exists. The
+  imaging list assigns no condition to them, and arm 1's `C5` is the one condition without an
+  image ID, so `C5` is the natural candidate - but that is an inference, not a record. The
+  fabricated labels have been removed from `config/conditions.csv`, so these two plates now
+  carry no condition: their objects stay in `per_object.csv` flagged `unconditioned` and are
+  excluded from every per-condition table. They entered the summary table and two pairwise
+  tests as a condition until this was fixed. To reinstate them, give them a row in
+  `config/conditions.csv` and in `config/plates.csv` once their provenance is known.
+- **42 further raw files have no table entry** (1912-1951, 1976, 2015). `rename` reports them
+  as FOUND BUT NOT IN TABLE, and they were never measured. `2015` sits beside `C11`'s `2016`
+  and is the likelier `C11` frame, but the imaging list gives `C11` no image ID and the
+  condition table gives it `2016`, so this is left as found.
 - **Images 1997-2000 (`C2A`, `C2B`, `C3`, `C4`) were never captured.**
 - **`C11` has no recorded magnification.** It was checked directly and is a genuine
   plate (worms on a bacterial lawn), not the stage micrometer as one earlier note
@@ -216,7 +224,33 @@ An honest record names what it does not know.
   enhanced-RNAi (Eri) mutant and an RNAi-resistant (Rde/sid-1/rrf-1) background
   respectively, on the basis of their *dpy-5* responses. Not genetically confirmed.
 
-## 7. Old script to new location
+## 7. Statistical scope
+
+Every condition in this study is one plate, so plate and treatment are the same variable and no
+contrast separates the two. The repository is scoped to that fact.
+
+- **`measure` now writes a descriptive summary only.** It previously also printed a
+  Kruskal-Wallis across all conditions and eight Mann-Whitney tests of each treated condition
+  against every empty-vector plate at the same magnification, pooled across strains. Both are
+  gone, for three reasons. The Kruskal-Wallis mixed three genotypes, four magnifications and two
+  conditions that do not exist. The pairwise tests pooled controls that are demonstrably
+  different populations into a single reference, and were uncorrected across eight tests. And
+  they contradicted the arm on the same plates: `C9` read p=0.589 there against p=0.0041 in the
+  arm, because the pooled control contains the two thinner control plates.
+- **Exclusions are attributed to the rule that made them.** The old line reported the whole
+  gate's total against one rule's name, which read as 151 plausibility outliers when that rule
+  flagged 10 of the larger set, and 4 of the current one.
+- **The arm is the one inferential analysis**, and its contrasts are animal-level, conditional
+  on a single plate each. `analysis/control_equivalence.py` quantifies the limitation that
+  governs every between-condition statement: the three empty-vector controls are not
+  interchangeable (H=15.47, p=0.0004, N2 the outlier), and a strain's penetrance changes
+  depending on which control is used as the reference (N2 reads 0.0% against its own control and
+  25.9% against the two that corroborate each other).
+- **The fix is experimental, not analytical**: two or more plates per condition, and a
+  per-strain positive control for knockdown. Without the latter, "no response" cannot be
+  distinguished from "no knockdown".
+
+## 8. Old script to new location
 
 For anyone translating a note that cites a script number.
 

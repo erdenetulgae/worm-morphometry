@@ -64,6 +64,7 @@ notebook. The one core dependency with a functional role is `scikit-image`, whic
 # 1-3: ingest.  Nothing in raw/ is modified unless you pass --move.
 python -m worm_morphometry rename    --src raw --out renamed
 python -m worm_morphometry calibrate --manifest renamed/manifest.csv --calibration config/calibration.csv
+cp renamed/manifest.csv config/manifest.csv   # install it as the shipped record: measure reads this
 python -m worm_morphometry package   --renamed renamed --out photos_for_colab.zip
 
 #   ... upload the zip to Drive, run notebooks/colab_twardis_run.ipynb,
@@ -150,11 +151,19 @@ are gitignored. What does ship:
 Six of the imaged conditions form the body-length arm. Against each strain's own
 empty-vector control, on blinded-QC-validated animals (301 reviewed, 215 kept):
 
-| strain | effect | Holm-adjusted p |
+The arm's measure is width:length ratio (w:l), which rises as an animal gets dumpier.
+
+| strain | effect on w:l under *dpy-5* | Holm-adjusted p |
 |---|---|---|
-| N2 (wild type) | shorter under *dpy-5* | 0.0083 |
-| Strain A | shorter, and a two-component mixture (65% dumpy) | 0.00082 |
-| Strain B | no detectable response | 0.40 |
+| N2 (wild type) | falls slightly, the opposite direction to Dumpy | 0.0083 |
+| Strain A | rises, and the population is a two-component mixture (65% dumpy) | 0.00082 |
+| Strain B | no detectable change | 0.40 |
+
+Read the N2 row with the control caveat below: its empty-vector plate is the outlier of the
+three controls, and N2's *dpy-5* animals sit at the other controls' baseline rather than
+below it. Against its own control they show no Dumpy excess; against the two controls that
+corroborate each other they show a small one. One plate per condition cannot settle which
+reference is right, so treat the direction of the N2 effect as unresolved.
 
 Strain A also shows up as 50% of animals inside the Dumpy gate against 0% for its own
 control. A learned selector does **not** beat the deterministic geometric rule
@@ -171,6 +180,12 @@ Stated in full in [RECONCILIATION.md](RECONCILIATION.md) §5. The three most con
 - **No molecular readout of knockdown.** Knockdown is inferred from phenotype, never measured.
 - **Strain identities are unconfirmed.** A and B are hypothesised, on the basis of their
   *dpy-5* responses, to be an enhanced-RNAi (Eri) and an RNAi-resistant background.
+- **The empty-vector controls are not interchangeable.** They differ across strains
+  (Kruskal-Wallis H=15.47, p=0.0004), with N2's the outlier, so the controls cannot be pooled
+  and no strain-independent baseline exists. Since one plate stands for each control, a
+  control that is not typical of its strain is indistinguishable from a strain difference,
+  and every between-strain statement inherits that ambiguity.
+  `analysis/control_equivalence.py` measures it.
 
 ## Citation
 

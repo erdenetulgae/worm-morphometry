@@ -11,7 +11,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from .config import CALIBRATION_CSV, CONDITIONS_CSV
+from .config import CALIBRATION_CSV, CONDITIONS_CSV, ROOT
 
 IMAGE_EXT: frozenset[str] = frozenset({".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".gif"})
 VIDEO_EXT: frozenset[str] = frozenset({".mp4", ".mov", ".avi", ".m4v", ".mkv"})
@@ -65,6 +65,14 @@ def _load_condition_ranges(path: Path) -> dict[int, dict[str, object]]:
                     "magnification": mag,
                 }
     return table
+
+
+def _portable_source(p: Path) -> str:
+    """Path to raw media, relative to the repository root when it lives there."""
+    try:
+        return str(p.resolve().relative_to(ROOT))
+    except ValueError:
+        return str(p.resolve())
 
 
 def rename_and_manifest(
@@ -143,7 +151,11 @@ def rename_and_manifest(
                 "original_number": num,
                 "original_filename": p.name,
                 "magnification": meta["magnification"] or "",
-                "source_path": str(p),
+                # Store the path relative to the repository when the media live inside it.
+                # As given on the command line it would be "raw/X" or "../raw/X" or an absolute
+                # path depending on where rename was invoked, so the same command run from two
+                # directories produced two different manifests and neither was reproducible.
+                "source_path": _portable_source(p),
             }
         )
 
