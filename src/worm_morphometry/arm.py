@@ -94,6 +94,25 @@ def load_dpy_arm(
     return arm
 
 
+def load_25x_candidates(tables_dir: Path | str | None = None) -> pd.DataFrame:
+    """The 2.5x objects offered for review: measured, with no review or gate filter.
+
+    This is the input to the review UI. It deliberately does NOT consult
+    ``manual_qc_decisions.csv``, because producing those decisions is the review's job.
+    Includes the auxiliary C6/C7 plates, so the review covers everything at 2.5x.
+    """
+    order, _, _ = plate_25x_layout()
+    tables = Path(tables_dir) if tables_dir is not None else TABLES_DIR
+    per_obj = pd.read_csv(tables / "per_object.csv")
+    per_obj = per_obj.copy()
+    per_obj["obj_id"] = [
+        obj_id(fn, lbl)
+        for fn, lbl in zip(per_obj["filename"], per_obj["object_label"])
+    ]
+    sub = per_obj[per_obj["condition"].isin(set(order))].copy()
+    return _attach_plate_metadata(sub).reset_index(drop=True)
+
+
 def load_25x_reviewed(
     tables_dir: Path | str | None = None,
     *,
@@ -180,6 +199,7 @@ def plate_25x_layout(
 
 
 __all__ = [
+    "load_25x_candidates",
     "load_25x_reviewed",
     "load_dpy_arm",
     "obj_id",

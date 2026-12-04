@@ -14,12 +14,8 @@ __pycache__/
 .ipynb_checkpoints/
 *.npz
 supp_grids/
-qc_tinder_crops/
 bench_crops/
-head_run/
-head_pilot/
-qc_skeleton/
-supp_all_worms_qc.pdf
+qc_review_crops/
 
 # ---- editor / OS cruft ----
 .~lock.*#

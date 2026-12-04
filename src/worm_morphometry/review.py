@@ -1,25 +1,25 @@
-#!/usr/bin/env python3
-"""06_worm_tinder_qc.py — Blinded Tinder-style pass/fail reviewer for 2.5x worm masks.
+"""Blinded accept/reject review of segmented worms.
 
-Usage:
-  1. Start reviewer UI (auto-renders crops once, opens on http://127.0.0.1:8765):
-       .venv/bin/python pipeline/06_worm_tinder_qc.py
-  2. After reviewing, re-run stats & plots using ONLY your 'keep' decisions:
-       .venv/bin/python pipeline/06_worm_tinder_qc.py --analyze
+A human looks at each crop and decides whether the mask really is one whole worm with
+an accurate centreline and midbody width. That decision is the record's quality
+control: the body-length arm is computed on the objects this keeps.
+
+The review is blind - the UI shows the measurements but not the condition - because
+knowing the treatment would bias a judgement about whether a mask looks right.
+
+Entry point: :func:`run_review`. Start it with ``python -m worm_morphometry review``.
 """
 from __future__ import annotations
 
-import argparse
 import csv
 import json
 import random
-import sys
-from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
 import matplotlib
+
 matplotlib.use("Agg")
 matplotlib.rcParams["svg.hashsalt"] = "worm-morphometry"
 import matplotlib.pyplot as plt
@@ -31,82 +31,35 @@ from scipy import stats
 from skimage import io
 from skimage.morphology import skeletonize
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from config.paths import (
-    FIGURES_DIR,
-    ROOT,
-    TABLES_DIR,
-    control_conditions,
-    dpy_25x_meta,
-    dpy_25x_pairs,
-)
+from .arm import load_25x_candidates, obj_id, plate_25x_layout
+from .config import COLAB_OUT_DIR, FIGURES_DIR, ROOT, TABLES_DIR, control_conditions
+from .geometry import geodesic_path, midbody_marker
 
-PHOTOS = ROOT / "renamed"  # not shipped in this repo
-MASKS_DIR = ROOT / "colab_out" / "twardis" / "masks"
-IN_CSV = TABLES_DIR / "dpy_25x_revised_per_object.csv"
-CROPS_DIR = FIGURES_DIR / "qc_tinder_crops"
+PHOTOS = ROOT / "renamed"  # the raw photographs; not shipped with this repository
+MASKS_DIR = COLAB_OUT_DIR / "twardis" / "masks"
 DECISIONS_CSV = TABLES_DIR / "manual_qc_decisions.csv"
 
-ORDER, META = dpy_25x_meta(ev_label="EV (L4440)")
+ORDER, META, PLATE_PAIRS = plate_25x_layout(ev_label="EV (L4440)")
+
+# Crop cache location. Set by run_review(); the crops are bulky and regenerable.
+CROPS_DIR = FIGURES_DIR / "qc_review_crops"
 
 
-def longest_path(sk: np.ndarray):
-    ys, xs = np.nonzero(sk)
-    if len(ys) < 2:
-        return list(zip(ys.tolist(), xs.tolist()))
-    pts = list(zip(ys.tolist(), xs.tolist()))
-    pt_set = set(pts)
-    adj = {p: [] for p in pts}
-    for y, x in pts:
-        for dy in (-1, 0, 1):
-            for dx in (-1, 0, 1):
-                if dy == 0 and dx == 0:
-                    continue
-                q = (y + dy, x + dx)
-                if q in pt_set:
-                    adj[(y, x)].append((q, 1.41421356 if (dy and dx) else 1.0))
-
-    def farthest(start):
-        dist = {start: 0.0}
-        prev = {start: None}
-        q = deque([start])
-        while q:
-            u = q.popleft()
-            du = dist[u]
-            for v, w in adj[u]:
-                nd = du + w
-                if v not in dist or nd < dist[v]:
-                    dist[v] = nd
-                    prev[v] = u
-                    q.append(v)
-        far = max(dist, key=dist.get)
-        return far, dist[far], prev
-
-    best_len, best_path = 0.0, []
-    visited = set()
-    for p in pts:
-        if p in visited:
-            continue
-        u, _, prev_u = farthest(p)
-        visited.update(prev_u.keys())
-        v, d, prev_v = farthest(u)
-        if d > best_len:
-            path = []
-            cur = v
-            while cur is not None:
-                path.append(cur)
-                cur = prev_v[cur]
-            best_len, best_path = d, path
-    return best_path
-
-
-def make_id(row) -> str:
-    return f"{Path(row['filename']).stem}__obj{int(row['object_label']):02d}"
+def _id(row) -> str:
+    """The blinded-QC key for a measurement-table row."""
+    return obj_id(row["filename"], row["object_label"])
 
 
 def ensure_crops(df: pd.DataFrame) -> None:
+    if not PHOTOS.exists():
+        raise SystemExit(
+            f"Missing raw photographs: {PHOTOS}\n"
+            "The review crops are cut from the ORIGINAL images, which are not shipped\n"
+            "with this repository (lab images are gitignored). Pass --photos DIR, or copy\n"
+            "your renamed/ directory next to this repo."
+        )
     CROPS_DIR.mkdir(parents=True, exist_ok=True)
-    todo = [r for _, r in df.iterrows() if not (CROPS_DIR / f"{make_id(r)}.png").exists()]
+    todo = [r for _, r in df.iterrows() if not (CROPS_DIR / f"{_id(r)}.png").exists()]
     if not todo:
         print(f"All {len(df)} crops already rendered in {CROPS_DIR}")
         return
@@ -133,7 +86,7 @@ def ensure_crops(df: pd.DataFrame) -> None:
         ov_c = raw_c.astype(np.float32) * 0.72
         m_c = m[y0:y1, x0:x1]
         sk = skeletonize(m)
-        path = longest_path(sk)
+        path = geodesic_path(sk)
         ov_c[m_c] = 0.60 * ov_c[m_c] + 0.40 * np.array([0, 230, 230])
         ov_c[sk[y0:y1, x0:x1]] = [255, 255, 0]
         for y, x in path:
@@ -145,14 +98,15 @@ def ensure_crops(df: pd.DataFrame) -> None:
         axes[0].set_title("Raw brightfield", fontsize=9)
         axes[0].axis("off")
         axes[1].imshow(np.clip(ov_c, 0, 255).astype(np.uint8))
+        my, mx, r_ds = midbody_marker(m)
         axes[1].add_patch(
-            Circle((row["mid_x"] - x0, row["mid_y"] - y0),
-                   radius=row["r_central_ds"], fill=False, edgecolor="magenta", linewidth=2.0)
+            Circle((mx - x0, my - y0), radius=r_ds, fill=False,
+                   edgecolor="magenta", linewidth=2.0)
         )
         axes[1].set_title("Mask + centerline + central width", fontsize=9)
         axes[1].axis("off")
         fig.tight_layout(pad=0.4)
-        fig.savefig(CROPS_DIR / f"{make_id(row)}.png", bbox_inches="tight")
+        fig.savefig(CROPS_DIR / f"{_id(row)}.png", bbox_inches="tight")
         plt.close(fig)
         if idx % 50 == 0 or idx == len(todo):
             print(f"  {idx}/{len(todo)} crops done")
@@ -249,7 +203,7 @@ function nextCard() {
     document.getElementById('card').innerHTML =
       `<h2>All ${total} worms reviewed!</h2>
        <p>${kept} kept, ${rej} rejected. Saved to <code>results/tables/manual_qc_decisions.csv</code>.</p>
-       <p>Now run: <code>.venv/bin/python pipeline/06_worm_tinder_qc.py --analyze</code></p>`;
+       <p>Now run: <code>python -m worm_morphometry review --clicks &lt;dir&gt; --analyze</code></p>`;
     return;
   }
   document.getElementById('img').src = `/crops/${current.obj_id}.png`;
@@ -300,7 +254,7 @@ def run_analyze(df: pd.DataFrame) -> None:
     dec = load_decisions()
     if not dec:
         raise SystemExit(f"No decisions found in {DECISIONS_CSV}. Review worms first.")
-    df["obj_id"] = [make_id(r) for _, r in df.iterrows()]
+    df["obj_id"] = [_id(r) for _, r in df.iterrows()]
     df["manual_qc"] = df["obj_id"].map(dec).fillna("unreviewed")
     kept = df[df["manual_qc"] == "keep"].copy()
     print(f"Manual QC decisions: {len(dec)} reviewed -> {len(kept)} kept, {(df['manual_qc']=='reject').sum()} rejected\n")
@@ -308,7 +262,7 @@ def run_analyze(df: pd.DataFrame) -> None:
     summary = (
         kept.groupby("condition")
             .agg(
-                strain=("strain", "first"), rnai=("rnai", "first"),
+                strain=("strain", "first"), rnai=("feed", "first"),
                 n=("length_um", "size"),
                 wl_median=("width_length_ratio", "median"),
                 wl_iqr=("width_length_ratio", lambda s: s.quantile(0.75) - s.quantile(0.25)),
@@ -319,7 +273,7 @@ def run_analyze(df: pd.DataFrame) -> None:
     )
     TABLES_DIR.mkdir(parents=True, exist_ok=True)
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
-    summary.to_csv(TABLES_DIR / "dpy_25x_manual_qc_summary.csv")
+    summary.to_csv(TABLES_DIR / "manual_qc_summary.csv")
     print(summary.to_string())
 
     ev = kept[kept["condition"].isin(control_conditions())]
@@ -330,7 +284,7 @@ def run_analyze(df: pd.DataFrame) -> None:
         if len(sub):
             print(f"  {c:3s} (n={len(sub):2d}): {(sub['width_length_ratio'] > gate).mean()*100:5.1f}% in Dpy gate")
 
-    PAIRS = dpy_25x_pairs()
+    PAIRS = PLATE_PAIRS
     for metric in ("width_length_ratio", "length_um"):
         groups = [kept.loc[kept["condition"] == c, metric].values for c in ORDER if (kept["condition"] == c).sum() >= 3]
         h, p = stats.kruskal(*groups)
@@ -403,40 +357,55 @@ def run_analyze(df: pd.DataFrame) -> None:
     axes[0, 0].set_ylabel("Central width (um)"); axes[1, 0].set_ylabel("Central width (um)")
     fig.suptitle("Blinded manual-QC validated 2.5x dpy-5 dataset (Width vs Length)", fontsize=12.5, fontweight="bold")
     fig.tight_layout()
-    out_p = FIGURES_DIR / "dpy_25x_manual_qc_flow.png"
+    out_p = FIGURES_DIR / "fig_manual_qc_flow.png"
     fig.savefig(out_p, dpi=220, bbox_inches="tight")
     print("\nwrote", out_p)
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--port", type=int, default=8765)
-    ap.add_argument("--prepare-only", action="store_true")
-    ap.add_argument("--analyze", action="store_true")
-    args = ap.parse_args()
 
-    df = pd.read_csv(IN_CSV)
-    if args.analyze:
+
+def run_review(
+    clicks_dir: Path | str,
+    *,
+    port: int = 8765,
+    prepare_only: bool = False,
+    analyze: bool = False,
+    photos_dir: Path | str | None = None,
+) -> int:
+    """Render crops, serve the blinded review UI, and write the decisions.
+
+    ``clicks_dir`` is where the crop cache lives. Decisions always go to the canonical
+    ``results/tables/manual_qc_decisions.csv``, because that is what the analysis reads.
+    """
+    global CROPS_DIR, PHOTOS
+    if photos_dir is not None:
+        PHOTOS = Path(photos_dir)
+    clicks = Path(clicks_dir)
+    CROPS_DIR = clicks / "crops"
+    CROPS_DIR.mkdir(parents=True, exist_ok=True)
+
+    df = load_25x_candidates()
+    if analyze:
         run_analyze(df)
         return 0
 
     ensure_crops(df)
-    if args.prepare_only:
+    if prepare_only:
         return 0
 
     items = []
     id_to_meta = {}
     for _, r in df.iterrows():
-        oid = make_id(r)
+        oid = _id(r)
         it = dict(obj_id=oid, filename=r["filename"], condition=r["condition"],
-                  object_label=int(r["object_label"]), strain=r["strain"], rnai=r["rnai"],
+                  object_label=int(r["object_label"]), strain=r["strain"], rnai=r["feed"],
                   length_um=float(r["length_um"]), width_um=float(r["width_um"]),
                   wl=float(r["width_length_ratio"]),
                   auto_flag="" if pd.isna(r["qc_flag"]) else str(r["qc_flag"]))
         items.append(it)
         id_to_meta[oid] = it
 
-    # Deterministic blinded shuffle so every session resumes in the same order
+    # Deterministic blinded shuffle, so every session resumes in the same order
     rng = random.Random(2026)
     rng.shuffle(items)
     decisions = load_decisions()
@@ -457,7 +426,8 @@ def main() -> int:
             if p == "/":
                 self._send(200, "text/html; charset=utf-8", HTML_PAGE.encode())
             elif p == "/api/state":
-                self._send(200, "application/json", json.dumps({"items": items, "decisions": decisions}).encode())
+                self._send(200, "application/json",
+                           json.dumps({"items": items, "decisions": decisions}).encode())
             elif p.startswith("/crops/"):
                 fp = CROPS_DIR / Path(p).name
                 if fp.exists():
@@ -482,12 +452,12 @@ def main() -> int:
             else:
                 self._send(404, "text/plain", b"not found")
 
-    srv = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
-    print(f"Worm QC Tinder running at http://127.0.0.1:{args.port}  ({len(items)} cards, {len(decisions)} already reviewed)")
-    print("Controls: Right/D/Space = Keep | Left/A = Reject | U/Backspace = Undo | Ctrl+C to stop")
+    srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    print(f"Blinded review running at http://127.0.0.1:{port}  "
+          f"({len(items)} cards, {len(decisions)} already reviewed)")
+    print("Right/D/Space = Keep | Left/A = Reject | U/Backspace = Undo | Ctrl+C to stop")
     srv.serve_forever()
     return 0
 
 
-if __name__ == "__main__":
-    raise SystemExit(main())
+__all__ = ["run_review"]

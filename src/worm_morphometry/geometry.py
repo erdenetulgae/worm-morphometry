@@ -148,6 +148,16 @@ def skeleton_length(mask: np.ndarray) -> float:
     return _skeleton_total_length(sk)
 
 
+def geodesic_path(skeleton: np.ndarray) -> list[tuple[int, int]]:
+    """Ordered longest geodesic path through an 8-connected 1-pixel skeleton.
+
+    The skeleton is taken as given, so a caller that already has one (the review UI
+    does, because it also draws the skeleton) is not made to recompute it.
+    """
+    _, path = _longest_geodesic_path(np.asarray(skeleton, dtype=bool))
+    return path
+
+
 def ordered_centreline(mask: np.ndarray) -> np.ndarray:
     """Return an (N, 2) array of (row, col) pixels along the longest geodesic path."""
     sk = skeletonize(np.asarray(mask, dtype=bool))
@@ -167,6 +177,22 @@ def width_profile(mask: np.ndarray) -> np.ndarray:
 def midbody_width(mask: np.ndarray) -> float:
     """Return median body diameter over the central 40% (0.30-0.70) of the centreline."""
     return _midbody_width_from_profile(width_profile(mask))
+
+
+def midbody_marker(mask: np.ndarray) -> tuple[int, int, float]:
+    """``(row, col, radius)`` at the centreline midpoint.
+
+    ``radius`` is the central-40% median used by :func:`midbody_width`, so the marker
+    drawn on a review crop is exactly the measurement the table records.
+    """
+    mask_bool = np.asarray(mask, dtype=bool)
+    sk = skeletonize(mask_bool)
+    _, path = _longest_geodesic_path(sk)
+    if not path:
+        return -1, -1, float("nan")
+    y, x = path[len(path) // 2]
+    profile = _width_profile_from_skeleton(mask_bool, sk)
+    return int(y), int(x), _midbody_width_from_profile(profile) / 2.0
 
 
 def curl(mask: np.ndarray) -> float:

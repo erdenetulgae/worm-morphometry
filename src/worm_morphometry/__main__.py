@@ -6,39 +6,25 @@ from pathlib import Path
 from typing import Sequence
 
 from .config import CONDITIONS_CSV, RESULTS_DIR
+from .ingest import calibrate_manifest, package_for_colab, rename_and_manifest
 from .measure import measure_masks, write_measurements, write_overview_figure
+from .review import run_review
 from .summarise import format_stats_report
 
 
 def _cmd_rename(args: argparse.Namespace) -> int:
-    try:
-        from .ingest import rename_and_manifest
-    except ModuleNotFoundError as exc:
-        raise SystemExit(
-            "rename command requires worm_morphometry.ingest (not implemented in this stage)"
-        ) from exc
-    rename_and_manifest(args.src, args.out)
+    rename_and_manifest(
+        args.src, args.out, conditions_csv=args.conditions, move=args.move, recursive=args.recursive
+    )
     return 0
 
 
 def _cmd_calibrate(args: argparse.Namespace) -> int:
-    try:
-        from .ingest import calibrate_manifest
-    except ModuleNotFoundError as exc:
-        raise SystemExit(
-            "calibrate command requires worm_morphometry.ingest (not implemented in this stage)"
-        ) from exc
     calibrate_manifest(args.manifest, args.calibration)
     return 0
 
 
 def _cmd_package(args: argparse.Namespace) -> int:
-    try:
-        from .ingest import package_for_colab
-    except ModuleNotFoundError as exc:
-        raise SystemExit(
-            "package command requires worm_morphometry.ingest (not implemented in this stage)"
-        ) from exc
     package_for_colab(args.renamed, args.out)
     return 0
 
@@ -65,13 +51,10 @@ def _cmd_measure(args: argparse.Namespace) -> int:
 
 
 def _cmd_review(args: argparse.Namespace) -> int:
-    try:
-        from .review import run_review
-    except ModuleNotFoundError as exc:
-        raise SystemExit(
-            "review command requires worm_morphometry.review (not implemented in this stage)"
-        ) from exc
-    run_review(args.clicks, port=args.port, prepare_only=args.prepare_only, analyze=args.analyze)
+    run_review(
+        args.clicks, port=args.port, prepare_only=args.prepare_only,
+        analyze=args.analyze, photos_dir=args.photos,
+    )
     return 0
 
 
@@ -125,6 +108,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_rev.add_argument("--port", type=int, default=8765, help="Local HTTP server port")
     p_rev.add_argument("--prepare-only", action="store_true", help="Render crops and exit")
     p_rev.add_argument("--analyze", action="store_true", help="Summarise existing manual QC decisions")
+    p_rev.add_argument("--photos", type=Path, default=None,
+                       help="Folder of original images to cut review crops from")
     p_rev.set_defaults(func=_cmd_review)
 
     return parser
