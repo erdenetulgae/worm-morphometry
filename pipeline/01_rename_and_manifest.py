@@ -29,6 +29,9 @@ import shutil
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from config.paths import CONDITIONS_CSV
+
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".gif"}
 VIDEO_EXT = {".mp4", ".mov", ".avi", ".m4v", ".mkv"}
 HEIC_EXT = {".heic", ".heif"}
@@ -64,7 +67,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", required=True, type=Path, help="folder with raw IMG_*.jpg / *.mp4 files")
     ap.add_argument("--out", required=True, type=Path, help="folder to write renamed files into")
-    ap.add_argument("--conditions", type=Path, default=Path(__file__).with_name("conditions.csv"))
+    ap.add_argument("--conditions", type=Path, default=CONDITIONS_CSV)
     ap.add_argument("--move", action="store_true", help="move instead of copy")
     ap.add_argument("--recursive", action="store_true")
     args = ap.parse_args()

@@ -1,18 +1,21 @@
-import csv, statistics as st
+import csv, statistics as st, sys
+from pathlib import Path
 import numpy as np
 from scipy import stats
 
-ROOT='/home/edel/research/rnai-practical/results_twardis/'
-dec={r['obj_id']:r['decision'] for r in csv.DictReader(open(ROOT+'manual_qc_decisions.csv'))}
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from config.paths import TABLES_DIR, dpy_conditions, dpy_strain_pairs
+
+dec={r['obj_id']:r['decision'] for r in csv.DictReader((TABLES_DIR / 'manual_qc_decisions.csv').open())}
 rows=[]
-for r in csv.DictReader(open(ROOT+'dpy_25x_revised_per_object.csv')):
+for r in csv.DictReader((TABLES_DIR / 'dpy_25x_revised_per_object.csv').open()):
     oid=r['filename'].rsplit('.',1)[0]+'__obj'+str(int(r['object_label'])).zfill(2)
     if oid not in dec: continue
     L=float(r['length_px']); W=float(r['width_px'])
     nep=int(float(r['n_endpoints'])) if r['n_endpoints'] else 0
     rows.append(dict(cond=r['condition'],keep=dec[oid]=='keep',flag=r['qc_flag'].strip(),L=L,W=W,blbw=L/W,nep=nep))
 
-STRA=[('N2','C8','C9'),('Strain A','C12','C13'),('Strain B','C16','C17')]
+STRA = dpy_strain_pairs()
 def med(v): return st.median(v) if v else float('nan')
 
 pool={}
@@ -38,7 +41,7 @@ for s,a,b in STRA:
         s,len(Ke),len(Kd),rc,pc,len(pool[a]),len(pool[b]),rw,pw,rw-rc))
 print('')
 print('recoverable-single-worm candidates per condition:')
-for c in ['C8','C9','C12','C13','C16','C17']:
+for c in dpy_conditions():
     R=[r for r in rows if r['cond']==c and not r['keep']]
     rings=sum(1 for r in R if r['flag']=='ring_loop')
     y3=sum(1 for r in R if r['flag']=='branched_cluster' and r['nep']==3)

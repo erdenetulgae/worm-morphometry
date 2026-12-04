@@ -6,6 +6,7 @@ Holm-adjusted Mann-Whitney tests (Panel A) and 2D Width-vs-Length morphometry wi
 1-SD covariance ellipses showing clear EV vs dpy-5 demixing only in Strain A (Panel B).
 """
 from pathlib import Path
+import sys
 import numpy as np
 import pandas as pd
 from scipy import stats
@@ -15,30 +16,29 @@ import matplotlib.pyplot as plt
 from matplotlib.gridspec import GridSpec
 from matplotlib.patches import Ellipse
 
-ROOT = Path("/home/edel/research/rnai-practical")
-OUT_DIR = ROOT / "results_twardis"
-PER_OBJ = pd.read_csv(OUT_DIR / "dpy_25x_revised_per_object.csv")
-DEC = pd.read_csv(OUT_DIR / "manual_qc_decisions.csv")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from config.paths import (
+    FIGURES_DIR,
+    TABLES_DIR,
+    control_conditions,
+    dpy_25x_meta,
+    dpy_25x_pairs,
+    dpy_strain_pairs,
+)
+
+FIGURES_DIR.mkdir(parents=True, exist_ok=True)
+PER_OBJ = pd.read_csv(TABLES_DIR / "dpy_25x_revised_per_object.csv")
+DEC = pd.read_csv(TABLES_DIR / "manual_qc_decisions.csv")
 
 PER_OBJ["obj_id"] = [f"{Path(r['filename']).stem}__obj{int(r['object_label']):02d}" for _, r in PER_OBJ.iterrows()]
 df = PER_OBJ.merge(DEC[["obj_id", "decision"]], on="obj_id", how="inner")
 df = df[df["decision"] == "keep"].copy()
 
-META = {
-    "C8":  ("N2",       "EV",    "control"),
-    "C7":  ("N2",       "GFP",   "spec_ctrl"),
-    "C9":  ("N2",       "dpy-5", "dpy"),
-    "C12": ("Strain A", "EV",    "control"),
-    "C13": ("Strain A", "dpy-5", "dpy"),
-    "C16": ("Strain B", "EV",    "control"),
-    "C17": ("Strain B", "dpy-5", "dpy"),
-    "C6":  ("JR667",    "dpy-5", "dpy"),
-}
-ORDER = ["C8", "C7", "C9", "C12", "C13", "C16", "C17", "C6"]
+ORDER, META = dpy_25x_meta(ev_label="EV")
 PAL = {"control": "#4c78a8", "spec_ctrl": "#8c8c8c", "dpy": "#d95f02"}
 
 # Holm-adjusted two-sided Mann-Whitney U on width:length ratio
-PAIRS = [("C7", "C8"), ("C9", "C8"), ("C13", "C12"), ("C17", "C16"), ("C6", "C8")]
+PAIRS = [(a, b) for a, b, _ in dpy_25x_pairs()]
 groups = [df.loc[df["condition"] == c, "width_length_ratio"].values for c in ORDER if (df["condition"] == c).sum() >= 3]
 kw_h, kw_p = stats.kruskal(*groups)
 
@@ -89,10 +89,15 @@ gs = GridSpec(2, 3, height_ratios=[1.05, 1.0], hspace=0.36, wspace=0.18)
 
 # --- Panel A: Width:Length distributions across all 2.5x conditions ---
 axA = fig.add_subplot(gs[0, :])
-XPOS = {"C8": 0.0, "C7": 0.95, "C9": 1.9,
-        "C12": 3.4, "C13": 4.35,
-        "C16": 5.85, "C17": 6.8,
-        "C6": 8.3}
+XPOS = {}
+_x = 0.0
+_prev_strain = None
+for _c in ORDER:
+    _st = META[_c][0]
+    if _prev_strain is not None:
+        _x += 0.95 if _st == _prev_strain else 1.5
+    XPOS[_c] = round(_x, 4)
+    _prev_strain = _st
 rng = np.random.default_rng(7)
 
 for c in ORDER:
@@ -109,7 +114,8 @@ for c in ORDER:
 
 # Within-strain significance brackets
 y_max = float(df["width_length_ratio"].max())
-for (a, b), y_bump in [(("C9", "C8"), 0.008), (("C13", "C12"), 0.008), (("C17", "C16"), 0.008)]:
+for _, b, a in dpy_strain_pairs():
+    y_bump = 0.008
     x1, x2 = XPOS[b], XPOS[a]
     y_top = max(df.loc[df["condition"].isin([a, b]), "width_length_ratio"].max(), 0.125) + y_bump
     h = 0.0045
@@ -122,7 +128,11 @@ axA.set_xticks([XPOS[c] for c in ORDER])
 axA.set_xticklabels([f"{META[c][1]}\n({c}, n={int((df['condition']==c).sum())})" for c in ORDER], fontsize=8.8)
 
 # Strain group headers below x-axis
-for label, xc in [("N2 (wild type)", 0.95), ("Strain A", 3.875), ("Strain B", 6.325), ("JR667*", 8.3)]:
+for st in dict.fromkeys(META[c][0] for c in ORDER):
+    conds = [c for c in ORDER if META[c][0] == st]
+    xc = float(np.mean([XPOS[c] for c in conds]))
+    has_ctrl = any(META[c][2] == "control" for c in conds)
+    label = f"{st} (wild type)" if st == "N2" else (st if has_ctrl else f"{st}*")
     axA.text(xc, -0.18, label, transform=axA.get_xaxis_transform(),
              ha="center", va="top", fontsize=9.8, fontweight="bold", color="#222222")
 
@@ -135,17 +145,20 @@ axA.spines["right"].set_visible(False)
 axA.grid(axis="y", alpha=0.25, linestyle="--")
 
 # --- Panel B: 3 side-by-side 2D Width vs Length scatter facets (no cutoff line) ---
+_facet_style = {
+    "control": ("EV (L4440)", "#4c78a8", "o"),
+    "spec_ctrl": ("GFP", "#8c8c8c", "^"),
+    "dpy": ("dpy-5", "#d95f02", "s"),
+}
 FACETS = [
-    ("N2 (wild type)", [("C8", "EV (L4440)", "#4c78a8", "o"),
-                        ("C7", "GFP",        "#8c8c8c", "^"),
-                        ("C9", "dpy-5",      "#d95f02", "s")]),
-    ("Strain A",       [("C12", "EV (L4440)", "#4c78a8", "o"),
-                        ("C13", "dpy-5",      "#d95f02", "s")]),
-    ("Strain B",       [("C16", "EV (L4440)", "#4c78a8", "o"),
-                        ("C17", "dpy-5",      "#d95f02", "s")]),
+    (
+        f"{st} (wild type)" if st == "N2" else st,
+        [(c, *_facet_style[META[c][2]]) for c in ORDER if META[c][0] == st],
+    )
+    for st, _, _ in dpy_strain_pairs()
 ]
 
-ev_all = df[df["condition"].isin(["C8", "C12", "C16"])]
+ev_all = df[df["condition"].isin(control_conditions())]
 ev_slope = float(ev_all["width_length_ratio"].median())
 xmax = float(df["length_um"].max()) * 1.06
 ymax = float(df["width_um"].max()) * 1.10
@@ -178,8 +191,8 @@ for j, (st_title, series) in enumerate(FACETS):
 fig.text(0.06, 0.455, "B. 2D morphometry (Width vs Length; 1.5-SD covariance ellipses show EV vs dpy-5 demixing in Strain A only)",
          fontsize=10.5, fontweight="bold")
 
-out_png = OUT_DIR / "fig_dpy_final.png"
-out_svg = OUT_DIR / "fig_dpy_final.svg"
+out_png = FIGURES_DIR / "fig_dpy_final.png"
+out_svg = FIGURES_DIR / "fig_dpy_final.svg"
 fig.savefig(out_png, dpi=300, bbox_inches="tight")
 fig.savefig(out_svg, bbox_inches="tight")
 print("wrote", out_png, "and", out_svg)

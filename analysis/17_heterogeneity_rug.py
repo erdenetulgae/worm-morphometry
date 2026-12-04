@@ -23,6 +23,7 @@ Run: .venv/bin/python pipeline/17_heterogeneity_rug.py
 """
 from __future__ import annotations
 import csv
+import sys
 from pathlib import Path
 import numpy as np
 from scipy import stats
@@ -31,19 +32,21 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-ROOT = Path("/home/edel/research/rnai-practical")
-OUT_DIR = ROOT / "results_twardis"
-STRAINS = [("N2", "C8", "C9"), ("Strain A", "C12", "C13"), ("Strain B", "C16", "C17")]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from config.paths import FIGURES_DIR, TABLES_DIR, dpy_conditions, dpy_strain_pairs
+
+STRAINS = dpy_strain_pairs()
+DPY_CONDS = set(dpy_conditions())
 COL_EV, COL_DPY = "#4c78a8", "#d95f02"
 
 def load():
     dec = {r["obj_id"]: r["decision"]
-           for r in csv.DictReader((OUT_DIR / "manual_qc_decisions.csv").open())}
-    rows = list(csv.DictReader((OUT_DIR / "dpy_25x_revised_per_object.csv").open()))
+           for r in csv.DictReader((TABLES_DIR / "manual_qc_decisions.csv").open())}
+    rows = list(csv.DictReader((TABLES_DIR / "dpy_25x_revised_per_object.csv").open()))
     out = []
     for r in rows:
         oid = r["filename"].rsplit(".", 1)[0] + "__obj" + str(int(r["object_label"])).zfill(2)
-        if dec.get(oid) == "keep" and r["condition"] in {"C8", "C9", "C12", "C13", "C16", "C17"}:
+        if dec.get(oid) == "keep" and r["condition"] in DPY_CONDS:
             out.append((r["condition"], float(r["length_px"]) / float(r["width_px"])))
     return out
 
@@ -106,7 +109,7 @@ def main():
 
     print("Silverman test for unimodality (H0: at most 1 mode), 100 bootstrap reps")
     print("%-5s %4s %10s %12s %10s" % ("cond", "n", "h_crit", "p_unimodal", "verdict"))
-    for c in ["C8", "C9", "C13", "C17"]:
+    for c in [STRAINS[0][1]] + [c_dpy for _, _, c_dpy in STRAINS]:
         x = by[c]
         h0, p = silverman_p(x, 1)
         print("%-5s %4d %10.3f %12.3f %10s" % (c, len(x), h0, p, "cannot reject" if p > 0.05 else "REJECT H0"))
@@ -166,10 +169,11 @@ def main():
 
     fig.suptitle("Phenotype heterogeneity  |  215 blinded-QC worms, 2.5x, n=1 plate/condition  |  ticks = individual animals, Scott bandwidth, pen = % of dpy-5 animals below the EV 5th pctile",
                  fontsize=9.5)
-    png = OUT_DIR / "fig_heterogeneity_rug.png"
+    FIGURES_DIR.mkdir(parents=True, exist_ok=True)
+    png = FIGURES_DIR / "fig_heterogeneity_rug.png"
     fig.savefig(png, dpi=300)
-    fig.savefig(OUT_DIR / "fig_heterogeneity_rug.svg")
-    fig.savefig(OUT_DIR / "fig_heterogeneity_rug.pdf")
+    fig.savefig(FIGURES_DIR / "fig_heterogeneity_rug.svg")
+    fig.savefig(FIGURES_DIR / "fig_heterogeneity_rug.pdf")
     print("wrote", png)
 
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """08_make_clean_dpy_figure.py — Clean, minimal 2-panel figure (N2, Strain A, Strain B; EV vs dpy-5)."""
 from pathlib import Path
+import sys
 import numpy as np
 import pandas as pd
 from scipy import stats
@@ -9,20 +10,24 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.gridspec import GridSpec
 
-ROOT = Path("/home/edel/research/rnai-practical")
-OUT_DIR = ROOT / "results_twardis"
-PER_OBJ = pd.read_csv(OUT_DIR / "dpy_25x_revised_per_object.csv")
-DEC = pd.read_csv(OUT_DIR / "manual_qc_decisions.csv")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from config.paths import (
+    FIGURES_DIR,
+    TABLES_DIR,
+    control_conditions,
+    dpy_conditions,
+    dpy_strain_pairs,
+)
+
+FIGURES_DIR.mkdir(parents=True, exist_ok=True)
+PER_OBJ = pd.read_csv(TABLES_DIR / "dpy_25x_revised_per_object.csv")
+DEC = pd.read_csv(TABLES_DIR / "manual_qc_decisions.csv")
 
 PER_OBJ["obj_id"] = [f"{Path(r['filename']).stem}__obj{int(r['object_label']):02d}" for _, r in PER_OBJ.iterrows()]
 df = PER_OBJ.merge(DEC[["obj_id", "decision"]], on="obj_id", how="inner")
-df = df[(df["decision"] == "keep") & (df["condition"].isin(["C8", "C9", "C12", "C13", "C16", "C17"]))].copy()
+df = df[(df["decision"] == "keep") & (df["condition"].isin(dpy_conditions()))].copy()
 
-STRAINS = [
-    ("N2",       "C8",  "C9"),
-    ("Strain A", "C12", "C13"),
-    ("Strain B", "C16", "C17"),
-]
+STRAINS = dpy_strain_pairs()
 COL_EV  = "#4c78a8"
 COL_DPY = "#d95f02"
 
@@ -99,7 +104,7 @@ axA.spines["top"].set_visible(False)
 axA.spines["right"].set_visible(False)
 
 # --- Panel B: Clean 2D Width vs Length scatter (no clouds) ---
-ev_slope = float(df.loc[df["condition"].isin(["C8", "C12", "C16"]), "width_length_ratio"].median())
+ev_slope = float(df.loc[df["condition"].isin(control_conditions()), "width_length_ratio"].median())
 xmax = float(df["length_um"].max()) * 1.06
 ymax = float(df["width_um"].max()) * 1.10
 xs = np.linspace(45, xmax, 100)
@@ -124,8 +129,8 @@ for j, (st, c_ev, c_dpy) in enumerate(STRAINS):
     if j == 2:
         ax.legend(loc="lower right", frameon=False, fontsize=9.5)
 
-out_png = OUT_DIR / "fig_dpy_clean.png"
-out_svg = OUT_DIR / "fig_dpy_clean.svg"
+out_png = FIGURES_DIR / "fig_dpy_clean.png"
+out_svg = FIGURES_DIR / "fig_dpy_clean.svg"
 fig.savefig(out_png, dpi=300, bbox_inches="tight")
 fig.savefig(out_svg, bbox_inches="tight")
 print("wrote", out_png, "and", out_svg)

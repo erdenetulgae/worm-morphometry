@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -40,8 +41,8 @@ from skimage import io
 from skimage.measure import label, regionprops
 from skimage.morphology import skeletonize
 
-# Conditions whose plate feed was the empty vector - the within-strain control.
-EV_CONTROL = {"C1", "C8", "C12", "C16"}
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from config.paths import control_conditions
 
 
 def skeleton_length(mask: np.ndarray) -> float:
@@ -179,10 +180,11 @@ def main() -> int:
     if len(groups) >= 3:
         h, p = stats.kruskal(*groups)
         lines.append(f"Kruskal-Wallis across conditions: H={h:.2f}, p={p:.4g}")
+    ev_control = set(control_conditions())
     for cond, g in per_object.groupby("condition"):
-        ctrl = per_object[per_object["condition"].isin(EV_CONTROL)][metric].dropna()
+        ctrl = per_object[per_object["condition"].isin(ev_control)][metric].dropna()
         vals = g[metric].dropna()
-        if cond in EV_CONTROL or len(ctrl) < 3 or len(vals) < 3:
+        if cond in ev_control or len(ctrl) < 3 or len(vals) < 3:
             continue
         u, p = stats.mannwhitneyu(vals, ctrl, alternative="two-sided")
         lines.append(f"{cond} vs pooled EV control: Mann-Whitney U={u:.0f}, p={p:.4g}")

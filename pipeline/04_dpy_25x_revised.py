@@ -10,6 +10,7 @@ Fixes three failure modes caught during visual skeleton audit:
 """
 from collections import deque
 from pathlib import Path
+import sys
 import numpy as np
 import pandas as pd
 from scipy import stats
@@ -23,24 +24,24 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Circle
 from PIL import Image, ImageOps
 
-ROOT = Path("/home/edel/research/rnai-practical")
-PHOTOS = ROOT / "renamed"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from config.paths import (
+    FIGURES_DIR,
+    ROOT,
+    TABLES_DIR,
+    dpy_25x_meta,
+    dpy_25x_pairs,
+    dpy_strain_pairs,
+)
+
+PHOTOS = ROOT / "renamed"  # not shipped in this repo
 MASKS_DIR = ROOT / "colab_out" / "twardis" / "masks"
 OBJ_DS = pd.read_csv(ROOT / "colab_out" / "twardis" / "objects_downscaled.csv")
-MAN = pd.read_csv(ROOT / "renamed" / "manifest.csv")
-OUT_DIR = ROOT / "results_twardis"
+MAN = pd.read_csv(ROOT / "renamed" / "manifest.csv")  # not shipped in this repo
+TABLES_DIR.mkdir(parents=True, exist_ok=True)
+FIGURES_DIR.mkdir(parents=True, exist_ok=True)
 
-META = {
-    "C8":  ("N2",       "EV (L4440)",  "control"),
-    "C7":  ("N2",       "GFP",         "spec_ctrl"),
-    "C9":  ("N2",       "dpy-5",       "dpy"),
-    "C12": ("Strain A", "EV (L4440)",  "control"),
-    "C13": ("Strain A", "dpy-5",       "dpy"),
-    "C16": ("Strain B", "EV (L4440)",  "control"),
-    "C17": ("Strain B", "dpy-5",       "dpy"),
-    "C6":  ("JR667",    "dpy-5",       "dpy"),
-}
-ORDER = ["C8", "C7", "C9", "C12", "C13", "C16", "C17", "C6"]
+ORDER, META = dpy_25x_meta(ev_label="EV (L4440)")
 
 
 def total_skeleton_len(sk: np.ndarray) -> float:
@@ -185,7 +186,7 @@ for cond, g in df_all[df_all["qc_flag"] == ""].groupby("condition"):
     bad_clump = (g["width_px"] > 1.7 * w_med) | (g["area_px"] > 2.2 * a_med) | (g["length_px"] > 2.5 * l_med)
     df_all.loc[g.index[bad_clump], "qc_flag"] = "size_clump"
 
-df_all.to_csv(OUT_DIR / "dpy_25x_revised_per_object.csv", index=False)
+df_all.to_csv(TABLES_DIR / "dpy_25x_revised_per_object.csv", index=False)
 df = df_all[df_all["qc_flag"] == ""].copy()
 
 print("Filter breakdown (2.5x dpy-5 dataset):")
@@ -206,16 +207,10 @@ summary = (
       )
       .reindex(ORDER)
 )
-summary.to_csv(OUT_DIR / "dpy_25x_revised_summary.csv")
+summary.to_csv(TABLES_DIR / "dpy_25x_revised_summary.csv")
 print(summary.to_string())
 
-PAIRS = [
-    ("C7",  "C8",  "N2: GFP vs EV"),
-    ("C9",  "C8",  "N2: dpy-5 vs EV"),
-    ("C13", "C12", "Strain A: dpy-5 vs EV"),
-    ("C17", "C16", "Strain B: dpy-5 vs EV"),
-    ("C6",  "C8",  "JR667 dpy-5 vs N2 EV"),
-]
+PAIRS = dpy_25x_pairs()
 
 def run_tests(metric):
     groups = [df.loc[df["condition"] == c, metric].dropna().values for c in ORDER if (df["condition"] == c).sum() >= 3]
@@ -249,7 +244,15 @@ print(tests_len[["pair", "n_a", "n_b", "med_a", "med_b", "p_raw", "p_holm"]].to_
 
 # --- Plot revised 2-panel prelim figure ---
 PALETTE = {"control": "#6c8ebf", "spec_ctrl": "#a6a6a6", "dpy": "#d95f02"}
-XPOS = {"C8": 0, "C7": 1, "C9": 2, "C12": 3.6, "C13": 4.6, "C16": 6.2, "C17": 7.2, "C6": 8.8}
+XPOS = {}
+_x = 0.0
+_prev_strain = None
+for _c in ORDER:
+    _st = META[_c][0]
+    if _prev_strain is not None:
+        _x += 1.0 if _st == _prev_strain else 1.6
+    XPOS[_c] = round(_x, 4)
+    _prev_strain = _st
 
 def p_stars(p):
     if p < 1e-4: return "****"
@@ -279,7 +282,7 @@ for ax, metric, ylabel, title, test_df, kw_p in [
 
     ymax = df[metric].quantile(0.98)
     yrng = ymax - df[metric].min()
-    for pair_a, pair_b in [("C9", "C8"), ("C13", "C12"), ("C17", "C16")]:
+    for _, pair_b, pair_a in dpy_strain_pairs():
         row_t = test_df[(test_df["a"] == pair_a) & (test_df["b"] == pair_b)].iloc[0]
         x1, x2 = XPOS[pair_b], XPOS[pair_a]
         y_top = max(df.loc[df["condition"].isin([pair_a, pair_b]), metric].max(), ymax * 0.85) + yrng * 0.08
@@ -299,10 +302,11 @@ for ax, metric, ylabel, title, test_df, kw_p in [
 fig.suptitle("RNAi practical (2.5x dpy-5, revised centerline width & branch/ring-filtered)",
              fontsize=12, fontweight="bold", y=1.02)
 fig.tight_layout()
-fig.savefig(OUT_DIR / "dpy_25x_revised.png", dpi=220, bbox_inches="tight")
+fig.savefig(FIGURES_DIR / "dpy_25x_revised.png", dpi=220, bbox_inches="tight")
 
 # Also render a zoomed C9 verification gallery showing the NEW central-arc magenta circle
-sub_c9 = df[df["condition"] == "C9"].sort_values("width_length_ratio")
+n2_dpy = next(c_dpy for st, _, c_dpy in dpy_strain_pairs() if st == "N2")
+sub_c9 = df[df["condition"] == n2_dpy].sort_values("width_length_ratio")
 idx = np.unique(np.linspace(0, len(sub_c9) - 1, min(12, len(sub_c9))).round().astype(int))
 picks = sub_c9.iloc[idx]
 cache = {}
@@ -341,5 +345,6 @@ for k in range(len(picks), 12):
 fig2.suptitle("Revised C9 audit: central-40% diameter at arc midpoint (rings & 3-way clusters removed)",
               fontsize=11, fontweight="bold")
 fig2.tight_layout()
-fig2.savefig(OUT_DIR / "qc_skeleton" / "gallery_C9_revised.png", dpi=200, bbox_inches="tight")
-print("\nwrote results_twardis/dpy_25x_revised.png and qc_skeleton/gallery_C9_revised.png")
+(FIGURES_DIR / "qc_skeleton").mkdir(parents=True, exist_ok=True)
+fig2.savefig(FIGURES_DIR / "qc_skeleton" / "gallery_C9_revised.png", dpi=200, bbox_inches="tight")
+print(f"\nwrote {FIGURES_DIR / 'dpy_25x_revised.png'} and {FIGURES_DIR / 'qc_skeleton' / 'gallery_C9_revised.png'}")

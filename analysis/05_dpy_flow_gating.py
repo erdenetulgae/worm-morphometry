@@ -1,36 +1,50 @@
 #!/usr/bin/env python3
 """Flow-cytometry-style 2D gating plot (Length vs Width) for the 2.5x dpy-5 dataset."""
 from pathlib import Path
+import sys
 import numpy as np
 import pandas as pd
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-ROOT = Path("/home/edel/research/rnai-practical")
-IN_CSV = ROOT / "results_twardis" / "dpy_25x_revised_per_object.csv"
-OUT_PNG = ROOT / "results_twardis" / "dpy_25x_flow_gating.png"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from config.paths import FIGURES_DIR, TABLES_DIR, control_conditions, dpy_25x_meta
+
+IN_CSV = TABLES_DIR / "dpy_25x_revised_per_object.csv"
+OUT_PNG = FIGURES_DIR / "dpy_25x_flow_gating.png"
+FIGURES_DIR.mkdir(parents=True, exist_ok=True)
 
 df = pd.read_csv(IN_CSV)
 df = df[df["qc_flag"].fillna("") == ""].copy()
 
 # Fit the wild-type/EV growth trajectory & 90th-percentile diagonal Dpy gate from ALL 2.5x EV controls
-ev = df[df["condition"].isin(["C8", "C12", "C16"])]
+ev = df[df["condition"].isin(control_conditions())]
 gate_slope = float(np.percentile(ev["width_length_ratio"], 90))   # W / L cutoff (90th pct of EV)
 # Also compute linear regression slope on EV for reference
 med_slope = float(ev["width_length_ratio"].median())
 
-PANELS = [
-    ("N2 (wild type)", [("C8", "EV (L4440)", "#4c78a8", "o"),
-                        ("C7", "GFP (spec ctrl)", "#888888", "^"),
-                        ("C9", "dpy-5", "#e45756", "s")]),
-    ("Strain A (unknown)", [("C12", "EV (L4440)", "#4c78a8", "o"),
-                            ("C13", "dpy-5", "#e45756", "s")]),
-    ("Strain B (unknown)", [("C16", "EV (L4440)", "#4c78a8", "o"),
-                            ("C17", "dpy-5", "#e45756", "s")]),
-    ("JR667 (vs N2 EV ref)", [("C8", "N2 EV (ref)", "#4c78a8", "o"),
-                              ("C6", "JR667 dpy-5", "#e45756", "s")]),
-]
+ORDER, META = dpy_25x_meta(ev_label="EV (L4440)")
+_style = {
+    "control": ("EV (L4440)", "#4c78a8", "o"),
+    "spec_ctrl": ("GFP (spec ctrl)", "#888888", "^"),
+    "dpy": ("dpy-5", "#e45756", "s"),
+}
+_ref_ev = next(c for c in ORDER if META[c][2] == "control")
+_ref_st = META[_ref_ev][0]
+PANELS = []
+for _st in dict.fromkeys(META[c][0] for c in ORDER):
+    _conds = [c for c in ORDER if META[c][0] == _st]
+    if any(META[c][2] == "control" for c in _conds):
+        _title = f"{_st} (wild type)" if _st == "N2" else f"{_st} (unknown)"
+        _series = [(c, *_style[META[c][2]]) for c in _conds]
+    else:
+        _title = f"{_st} (vs {_ref_st} EV ref)"
+        _series = [(_ref_ev, f"{_ref_st} EV (ref)", "#4c78a8", "o")] + [
+            (c, f"{_st} {META[c][1]}", _style[META[c][2]][1], _style[META[c][2]][2])
+            for c in _conds
+        ]
+    PANELS.append((_title, _series))
 
 xmax = max(230, float(df["length_um"].quantile(0.99)) * 1.08)
 ymax = max(20, float(df["width_um"].quantile(0.99)) * 1.15)
@@ -75,7 +89,7 @@ fig.suptitle("Flow-cytometry-style 2D morphometry gating: Width vs Length (2.5x 
 fig.tight_layout()
 fig.savefig(OUT_PNG, dpi=220, bbox_inches="tight")
 print(f"EV 90th-pct Dpy gate: W/L > {gate_slope:.4f}")
-for c in ["C8", "C7", "C9", "C12", "C13", "C16", "C17", "C6"]:
+for c in ORDER:
     sub = df[df["condition"] == c]
     pct = (sub["width_length_ratio"] > gate_slope).mean() * 100
     print(f"  {c:3s} (n={len(sub):2d}): {pct:5.1f}% in Dpy gate | med L={sub['length_um'].median():5.1f} um, med W={sub['width_um'].median():4.1f} um")

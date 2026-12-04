@@ -9,13 +9,13 @@ Builds the labelled mask dataset for the selector benchmark:
 
 Crops are saved RAW (no overlay) so nothing about the manual decision leaks.
 
-Interpreter: needs torch + torchvision (NOT in the project .venv). Run with
-  /home/edel/Projects/research/arcA-practical/ml-venv/bin/python \
-      pipeline/11a_extract_features.py
+Interpreter: needs torch + torchvision (optional). Run with a PyTorch environment:
+  python3 analysis/selector/11a_extract_features.py
 """
 from __future__ import annotations
 
 import csv
+import sys
 from collections import deque
 from pathlib import Path
 
@@ -29,14 +29,14 @@ from skimage import io
 from skimage.measure import euler_number, regionprops
 from skimage.morphology import skeletonize
 
-ROOT = Path("/home/edel/research/rnai-practical")
-PHOTOS = ROOT / "renamed"
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from config.paths import FIGURES_DIR, ROOT, TABLES_DIR
+
+PHOTOS = ROOT / "renamed"  # not shipped in this repo
 MASKS_DIR = ROOT / "colab_out" / "twardis" / "masks"
-OUT_DIR = ROOT / "results_twardis"
-PER_OBJ = OUT_DIR / "dpy_25x_revised_per_object.csv"
-DEC = OUT_DIR / "manual_qc_decisions.csv"
-CROP_DIR = OUT_DIR / "bench_crops"
-CROP_DIR.mkdir(parents=True, exist_ok=True)
+PER_OBJ = TABLES_DIR / "dpy_25x_revised_per_object.csv"
+DEC = TABLES_DIR / "manual_qc_decisions.csv"
+CROP_DIR = FIGURES_DIR / "bench_crops"
 
 CROP = 224
 GEOM_NAMES = [
@@ -117,6 +117,7 @@ def total_skel_len(sk):
 
 
 def build_dataset():
+    CROP_DIR.mkdir(parents=True, exist_ok=True)
     rows = list(csv.DictReader(PER_OBJ.open()))
     dec = {r["obj_id"]: r["decision"] for r in csv.DictReader(DEC.open())}
     for r in rows:
@@ -221,8 +222,9 @@ def main():
     print(f"dataset: {len(recs)} masks, rejects={sum(r['label'] for r in recs)}")
     fraw18, fmsk18 = extract_visual(recs, "resnet18")
     fraw50, fmsk50 = extract_visual(recs, "resnet50")
+    TABLES_DIR.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(
-        OUT_DIR / "bench_features.npz",
+        TABLES_DIR / "bench_features.npz",
         fraw18=fraw18, fmsk18=fmsk18, fraw50=fraw50, fmsk50=fmsk50,
         geo=np.array([r["geo"] for r in recs], dtype=np.float64),
         cycle=np.array([r["cycle"] for r in recs]),
@@ -231,7 +233,7 @@ def main():
         conds=np.array([r["condition"] for r in recs]),
         obj_ids=np.array([r["obj_id"] for r in recs]),
     )
-    print("wrote", OUT_DIR / "bench_features.npz")
+    print("wrote", TABLES_DIR / "bench_features.npz")
 
 
 if __name__ == "__main__":

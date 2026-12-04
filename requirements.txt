@@ -1,0 +1,10 @@
+# Local pipeline dependencies for rnai-practical (01, 02, 02b, 03)
+# Note: Colab GPU segmentation (SAM2 + ViT) installs transformers/accelerate in Colab.
+numpy
+pandas
+scipy
+scikit-image
+matplotlib
+pillow
+openpyxl
+ipykernel

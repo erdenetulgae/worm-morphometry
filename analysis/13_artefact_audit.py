@@ -25,20 +25,22 @@ Interpreter: .venv/bin/python pipeline/13_artefact_audit.py
 from __future__ import annotations
 
 import csv
+import sys
 from pathlib import Path
 
 import numpy as np
 from scipy import stats
 
-ROOT = Path("/home/edel/research/rnai-practical")
-OUT = ROOT / "results_twardis"
-STRAINS = [("N2", "C8", "C9"), ("Strain A", "C12", "C13"), ("Strain B", "C16", "C17")]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from config.paths import TABLES_DIR, dpy_strain_pairs
+
+STRAINS = dpy_strain_pairs()
 
 
 def load_full():
-    dec = {r["obj_id"]: r["decision"] for r in csv.DictReader((OUT / "manual_qc_decisions.csv").open())}
+    dec = {r["obj_id"]: r["decision"] for r in csv.DictReader((TABLES_DIR / "manual_qc_decisions.csv").open())}
     rows = []
-    for r in csv.DictReader((OUT / "dpy_25x_revised_per_object.csv").open()):
+    for r in csv.DictReader((TABLES_DIR / "dpy_25x_revised_per_object.csv").open()):
         oid = r["filename"].rsplit(".", 1)[0] + "__obj" + str(int(r["object_label"])).zfill(2)
         if oid not in dec:
             continue
@@ -143,8 +145,9 @@ def main():
     L.append("  short. A condition with a large rejected pile therefore contributes only a")
     L.append("  filtered subset of that plate to the phenotype estimate.")
 
+    TABLES_DIR.mkdir(parents=True, exist_ok=True)
     txt = "\n".join(L)
-    (OUT / "artefact_audit.txt").write_text(txt + "\n")
+    (TABLES_DIR / "artefact_audit.txt").write_text(txt + "\n")
     print(txt)
 
 

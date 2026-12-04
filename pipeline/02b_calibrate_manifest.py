@@ -5,7 +5,7 @@ Add the physical calibration to the renamed manifest, so every row carries
 px/um and the field size it implies. Runs between 01 and 02.
 
 Sources
-    pipeline/calibration.csv      magnification,px_per_um  (see README)
+    config/calibration.csv        magnification,px_per_um  (see README)
     renamed/manifest.csv          written by 01
 
 Columns added to manifest.csv (the file is rewritten in place; 01 regenerates it):
@@ -25,11 +25,13 @@ from __future__ import annotations
 import argparse
 import csv
 import subprocess
+import sys
 from pathlib import Path
 
 from PIL import Image
 
-HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from config.paths import CALIBRATION_CSV
 
 
 def load_calibration(path: Path) -> dict[str, tuple[float, str]]:
@@ -69,7 +71,7 @@ def frame_size(p: Path) -> tuple[int, int] | None:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--renamed", required=True, type=Path)
-    ap.add_argument("--calibration", type=Path, default=HERE / "calibration.csv")
+    ap.add_argument("--calibration", type=Path, default=CALIBRATION_CSV)
     args = ap.parse_args()
 
     man = args.renamed / "manifest.csv"

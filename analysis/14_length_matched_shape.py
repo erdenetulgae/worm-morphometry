@@ -15,41 +15,45 @@ Interpreter: .venv/bin/python pipeline/14_length_matched_shape.py
 from __future__ import annotations
 
 import csv
+import sys
 from pathlib import Path
 
 import numpy as np
 from scipy import stats
 
-ROOT = Path("/home/edel/research/rnai-practical")
-OUT = ROOT / "results_twardis"
-STRAINS = [("N2", "C8", "C9"), ("Strain A", "C12", "C13"), ("Strain B", "C16", "C17")]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from config.paths import TABLES_DIR, dpy_conditions, dpy_strain_pairs, px_per_um
+
+STRAINS = dpy_strain_pairs()
+DPY_CONDS = dpy_conditions()
 
 
 def load():
-    dec = {r["obj_id"]: r["decision"] for r in csv.DictReader((OUT / "manual_qc_decisions.csv").open())}
+    dec = {r["obj_id"]: r["decision"] for r in csv.DictReader((TABLES_DIR / "manual_qc_decisions.csv").open())}
+    dpy_set = set(DPY_CONDS)
     rows = []
-    for r in csv.DictReader((OUT / "dpy_25x_revised_per_object.csv").open()):
+    for r in csv.DictReader((TABLES_DIR / "dpy_25x_revised_per_object.csv").open()):
         oid = r["filename"].rsplit(".", 1)[0] + "__obj" + str(int(r["object_label"])).zfill(2)
         if dec.get(oid) != "keep":
             continue
-        if r["condition"] not in {"C8", "C9", "C12", "C13", "C16", "C17"}:
+        if r["condition"] not in dpy_set:
             continue
         rows.append(dict(cond=r["condition"], L=float(r["length_px"]), W=float(r["width_px"]),
                          A=float(r["area_px"])))
     return rows
 
 
-PPU = 3.7908  # px/um at 2.5x
+PPU = px_per_um(2.5)  # px/um at 2.5x
 
 
 def main():
     rows = load()
     L = []
-    L.append("units: px at the working resolution; divide by 3.7908 for um at 2.5x")
+    L.append(f"units: px at the working resolution; divide by {PPU:.4f} for um at 2.5x")
     L.append("")
     L.append("length distribution per condition (a stage shift shows up here first):")
     L.append(f"  {'cond':>5} {'n':>4} {'L p10':>8} {'L med':>8} {'L p90':>8} {'W med':>8} {'A med':>10}")
-    for c in ("C8", "C9", "C12", "C13", "C16", "C17"):
+    for c in DPY_CONDS:
         g = [r for r in rows if r["cond"] == c]
         lv = np.array([r["L"] for r in g])
         wv = np.array([r["W"] for r in g])
@@ -93,8 +97,9 @@ def main():
                      f"{np.median(ba):>9.2f} {np.median(bb):>10.2f} {p:>8.2g}")
         L.append("")
 
+    TABLES_DIR.mkdir(parents=True, exist_ok=True)
     txt = "\n".join(L)
-    (OUT / "length_matched_shape.txt").write_text(txt + "\n")
+    (TABLES_DIR / "length_matched_shape.txt").write_text(txt + "\n")
     print(txt)
 
 

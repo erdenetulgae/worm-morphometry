@@ -28,6 +28,7 @@ Interpreter: .venv/bin/python pipeline/12_phenotype_heterogeneity.py
 from __future__ import annotations
 
 import csv
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -37,22 +38,24 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.gridspec import GridSpec
 
-ROOT = Path("/home/edel/research/rnai-practical")
-OUT_DIR = ROOT / "results_twardis"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from config.paths import FIGURES_DIR, TABLES_DIR, dpy_conditions, dpy_strain_pairs
+
 SEED = 20261127
 
-STRAINS = [("N2", "C8", "C9"), ("Strain A", "C12", "C13"), ("Strain B", "C16", "C17")]
+STRAINS = dpy_strain_pairs()
+DPY_CONDS = set(dpy_conditions())
 COL_EV, COL_DPY = "#4c78a8", "#d95f02"
 
 
 def load():
     dec = {r["obj_id"]: r["decision"]
-           for r in csv.DictReader((OUT_DIR / "manual_qc_decisions.csv").open())}
-    rows = list(csv.DictReader((OUT_DIR / "dpy_25x_revised_per_object.csv").open()))
+           for r in csv.DictReader((TABLES_DIR / "manual_qc_decisions.csv").open())}
+    rows = list(csv.DictReader((TABLES_DIR / "dpy_25x_revised_per_object.csv").open()))
     out = []
     for r in rows:
         oid = r["filename"].rsplit(".", 1)[0] + "__obj" + str(int(r["object_label"])).zfill(2)
-        if dec.get(oid) == "keep" and r["condition"] in {"C8", "C9", "C12", "C13", "C16", "C17"}:
+        if dec.get(oid) == "keep" and r["condition"] in DPY_CONDS:
             out.append((r["condition"], float(r["length_px"]) / float(r["width_px"])))
     return out
 
@@ -170,8 +173,10 @@ def main():
     L.append("does nothing leaves variance and both tails at control levels. Quote the affected")
     L.append("fraction and the variance ratio, and state the n=1 plate limitation.")
 
+    TABLES_DIR.mkdir(parents=True, exist_ok=True)
+    FIGURES_DIR.mkdir(parents=True, exist_ok=True)
     txt = "\n".join(L)
-    (OUT_DIR / "heterogeneity_report.txt").write_text(txt + "\n")
+    (TABLES_DIR / "heterogeneity_report.txt").write_text(txt + "\n")
     print(txt)
 
     # ---------------- figure ----------------
@@ -247,8 +252,11 @@ def main():
 
     ax = fig.add_subplot(gs[1, 2])
     bins = np.linspace(lo_x, hi_x, 22)
-    for cond, col, lab in (("C8", COL_EV, "N2 EV"), ("C9", COL_DPY, "N2 dpy-5"),
-                           ("C13", "#7b3294", "A dpy-5"), ("C17", "#1a9850", "B dpy-5")):
+    hist_series = [(STRAINS[0][1], COL_EV, f"{STRAINS[0][0]} EV")] + [
+        (c_dpy, col, f"{strain.removeprefix('Strain ')} dpy-5")
+        for (strain, _, c_dpy), col in zip(STRAINS, (COL_DPY, "#7b3294", "#1a9850"))
+    ]
+    for cond, col, lab in hist_series:
         x = by.get(cond, np.array([]))
         if len(x):
             ax.hist(x, bins=bins, histtype="step", lw=1.6, color=col, label=f"{lab} (n={len(x)})")
@@ -260,11 +268,11 @@ def main():
 
     fig.suptitle("Phenotype heterogeneity (BL/BW, 215 blinded-QC worms, 2.5x; n=1 plate per condition)",
                  fontsize=12, fontweight="bold")
-    png = OUT_DIR / "fig_phenotype_heterogeneity.png"
+    png = FIGURES_DIR / "fig_phenotype_heterogeneity.png"
     fig.savefig(png, dpi=300)
-    fig.savefig(OUT_DIR / "fig_phenotype_heterogeneity.svg")
+    fig.savefig(FIGURES_DIR / "fig_phenotype_heterogeneity.svg")
     print("wrote", png)
-    print("wrote", OUT_DIR / "heterogeneity_report.txt")
+    print("wrote", TABLES_DIR / "heterogeneity_report.txt")
 
 
 if __name__ == "__main__":

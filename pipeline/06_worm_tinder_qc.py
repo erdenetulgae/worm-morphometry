@@ -13,6 +13,7 @@ import argparse
 import csv
 import json
 import random
+import sys
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -29,25 +30,23 @@ from scipy import stats
 from skimage import io
 from skimage.morphology import skeletonize
 
-ROOT = Path("/home/edel/research/rnai-practical")
-PHOTOS = ROOT / "renamed"
-MASKS_DIR = ROOT / "colab_out" / "twardis" / "masks"
-OUT_DIR = ROOT / "results_twardis"
-IN_CSV = OUT_DIR / "dpy_25x_revised_per_object.csv"
-CROPS_DIR = OUT_DIR / "qc_tinder_crops"
-DECISIONS_CSV = OUT_DIR / "manual_qc_decisions.csv"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from config.paths import (
+    FIGURES_DIR,
+    ROOT,
+    TABLES_DIR,
+    control_conditions,
+    dpy_25x_meta,
+    dpy_25x_pairs,
+)
 
-META = {
-    "C8":  ("N2",       "EV (L4440)",  "control"),
-    "C7":  ("N2",       "GFP",         "spec_ctrl"),
-    "C9":  ("N2",       "dpy-5",       "dpy"),
-    "C12": ("Strain A", "EV (L4440)",  "control"),
-    "C13": ("Strain A", "dpy-5",       "dpy"),
-    "C16": ("Strain B", "EV (L4440)",  "control"),
-    "C17": ("Strain B", "dpy-5",       "dpy"),
-    "C6":  ("JR667",    "dpy-5",       "dpy"),
-}
-ORDER = ["C8", "C7", "C9", "C12", "C13", "C16", "C17", "C6"]
+PHOTOS = ROOT / "renamed"  # not shipped in this repo
+MASKS_DIR = ROOT / "colab_out" / "twardis" / "masks"
+IN_CSV = TABLES_DIR / "dpy_25x_revised_per_object.csv"
+CROPS_DIR = FIGURES_DIR / "qc_tinder_crops"
+DECISIONS_CSV = TABLES_DIR / "manual_qc_decisions.csv"
+
+ORDER, META = dpy_25x_meta(ev_label="EV (L4440)")
 
 
 def longest_path(sk: np.ndarray):
@@ -248,7 +247,7 @@ function nextCard() {
   if (!current) {
     document.getElementById('card').innerHTML =
       `<h2>All ${total} worms reviewed!</h2>
-       <p>${kept} kept, ${rej} rejected. Saved to <code>results_twardis/manual_qc_decisions.csv</code>.</p>
+       <p>${kept} kept, ${rej} rejected. Saved to <code>results/tables/manual_qc_decisions.csv</code>.</p>
        <p>Now run: <code>.venv/bin/python pipeline/06_worm_tinder_qc.py --analyze</code></p>`;
     return;
   }
@@ -317,10 +316,12 @@ def run_analyze(df: pd.DataFrame) -> None:
             )
             .reindex(ORDER)
     )
-    summary.to_csv(OUT_DIR / "dpy_25x_manual_qc_summary.csv")
+    TABLES_DIR.mkdir(parents=True, exist_ok=True)
+    FIGURES_DIR.mkdir(parents=True, exist_ok=True)
+    summary.to_csv(TABLES_DIR / "dpy_25x_manual_qc_summary.csv")
     print(summary.to_string())
 
-    ev = kept[kept["condition"].isin(["C8", "C12", "C16"])]
+    ev = kept[kept["condition"].isin(control_conditions())]
     gate = float(np.percentile(ev["width_length_ratio"], 90))
     print(f"\nEV 90th-pct Dpy gate: W/L > {gate:.4f}")
     for c in ORDER:
@@ -328,9 +329,7 @@ def run_analyze(df: pd.DataFrame) -> None:
         if len(sub):
             print(f"  {c:3s} (n={len(sub):2d}): {(sub['width_length_ratio'] > gate).mean()*100:5.1f}% in Dpy gate")
 
-    PAIRS = [("C7", "C8", "N2: GFP vs EV"), ("C9", "C8", "N2: dpy-5 vs EV"),
-             ("C13", "C12", "Strain A: dpy-5 vs EV"), ("C17", "C16", "Strain B: dpy-5 vs EV"),
-             ("C6", "C8", "JR667 dpy-5 vs N2 EV")]
+    PAIRS = dpy_25x_pairs()
     for metric in ("width_length_ratio", "length_um"):
         groups = [kept.loc[kept["condition"] == c, metric].values for c in ORDER if (kept["condition"] == c).sum() >= 3]
         h, p = stats.kruskal(*groups)
@@ -358,12 +357,30 @@ def run_analyze(df: pd.DataFrame) -> None:
     xmax = max(230, float(kept["length_um"].quantile(0.99)) * 1.08)
     ymax = max(20, float(kept["width_um"].quantile(0.99)) * 1.15)
     xs = np.linspace(0, xmax, 200)
-    PANELS = [
-        ("N2 (wild type)", [("C8", "EV", "#4c78a8", "o"), ("C7", "GFP", "#888888", "^"), ("C9", "dpy-5", "#e45756", "s")]),
-        ("Strain A", [("C12", "EV", "#4c78a8", "o"), ("C13", "dpy-5", "#e45756", "s")]),
-        ("Strain B", [("C16", "EV", "#4c78a8", "o"), ("C17", "dpy-5", "#e45756", "s")]),
-        ("JR667 (vs N2 EV)", [("C8", "N2 EV", "#4c78a8", "o"), ("C6", "JR667 dpy-5", "#e45756", "s")]),
-    ]
+    style_by_group = {
+        "control": ("#4c78a8", "o", "EV"),
+        "spec_ctrl": ("#888888", "^", "GFP"),
+        "dpy": ("#e45756", "s", "dpy-5"),
+    }
+    strains_in_order = list(dict.fromkeys(META[c][0] for c in ORDER))
+    ref_ev = next(c for c in ORDER if META[c][2] == "control")
+    ref_st = META[ref_ev][0]
+    PANELS = []
+    for st in strains_in_order:
+        conds = [c for c in ORDER if META[c][0] == st]
+        if any(META[c][2] == "control" for c in conds):
+            title = f"{st} (wild type)" if st == "N2" else st
+            series = [
+                (c, style_by_group[META[c][2]][2], style_by_group[META[c][2]][0], style_by_group[META[c][2]][1])
+                for c in conds
+            ]
+        else:
+            title = f"{st} (vs {ref_st} EV)"
+            series = [(ref_ev, f"{ref_st} EV", "#4c78a8", "o")] + [
+                (c, f"{st} {META[c][1]}", style_by_group[META[c][2]][0], style_by_group[META[c][2]][1])
+                for c in conds
+            ]
+        PANELS.append((title, series))
     for ax, (title, series) in zip(axes.flat, PANELS):
         ax.fill_between(xs, gate * xs, ymax, color="#fde0dd", alpha=0.35, zorder=0)
         ax.plot(xs, gate * xs, "--", color="#b2182b", lw=1.3, label=f"Dpy gate (W/L > {gate:.3f})")
@@ -385,7 +402,7 @@ def run_analyze(df: pd.DataFrame) -> None:
     axes[0, 0].set_ylabel("Central width (um)"); axes[1, 0].set_ylabel("Central width (um)")
     fig.suptitle("Blinded manual-QC validated 2.5x dpy-5 dataset (Width vs Length)", fontsize=12.5, fontweight="bold")
     fig.tight_layout()
-    out_p = OUT_DIR / "dpy_25x_manual_qc_flow.png"
+    out_p = FIGURES_DIR / "dpy_25x_manual_qc_flow.png"
     fig.savefig(out_p, dpi=220, bbox_inches="tight")
     print("\nwrote", out_p)
 

@@ -2,12 +2,13 @@
 """10_make_supp_worm_grids.py — Supplementary QC contact sheets of all 195 validated worms.
 
 Outputs:
-  - results_twardis/supp_grids/supp_<cond>_<strain>_<rnai>.png  (one crisp 300-DPI sheet per condition)
-  - results_twardis/supp_all_worms_qc.pdf                       (6-page combined supplementary PDF)
+  - results/figures/supp_grids/supp_<cond>_<strain>_<rnai>.png  (one crisp 300-DPI sheet per condition)
+  - results/figures/supp_all_worms_qc.pdf                       (6-page combined supplementary PDF)
 """
 from collections import deque
 from pathlib import Path
 import math
+import sys
 import numpy as np
 import pandas as pd
 from PIL import Image, ImageOps
@@ -19,27 +20,31 @@ import matplotlib.pyplot as plt
 from matplotlib.backends.backend_pdf import PdfPages
 from matplotlib.patches import Circle
 
-ROOT = Path("/home/edel/research/rnai-practical")
-PHOTOS = ROOT / "renamed"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from config.paths import (
+    FIGURES_DIR,
+    ROOT,
+    TABLES_DIR,
+    dpy_conditions,
+    dpy_strain_pairs,
+)
+
+PHOTOS = ROOT / "renamed"  # not shipped in this repo
 MASKS_DIR = ROOT / "colab_out" / "twardis" / "masks"
-OUT_DIR = ROOT / "results_twardis"
-SUPP_DIR = OUT_DIR / "supp_grids"
+SUPP_DIR = FIGURES_DIR / "supp_grids"
 SUPP_DIR.mkdir(parents=True, exist_ok=True)
 
-PER_OBJ = pd.read_csv(OUT_DIR / "dpy_25x_revised_per_object.csv")
-DEC = pd.read_csv(OUT_DIR / "manual_qc_decisions.csv")
+PER_OBJ = pd.read_csv(TABLES_DIR / "dpy_25x_revised_per_object.csv")
+DEC = pd.read_csv(TABLES_DIR / "manual_qc_decisions.csv")
 PER_OBJ["obj_id"] = [f"{Path(r['filename']).stem}__obj{int(r['object_label']):02d}" for _, r in PER_OBJ.iterrows()]
 df = PER_OBJ.merge(DEC[["obj_id", "decision"]], on="obj_id", how="inner")
-df = df[(df["decision"] == "keep") & (df["condition"].isin(["C8", "C9", "C12", "C13", "C16", "C17"]))].copy()
+df = df[(df["decision"] == "keep") & (df["condition"].isin(dpy_conditions()))].copy()
 df["bl_bw"] = df["length_px"] / df["width_px"]
 
 GROUPS = [
-    ("C8",  "N2",       "EV"),
-    ("C9",  "N2",       "dpy-5"),
-    ("C12", "Strain A", "EV"),
-    ("C13", "Strain A", "dpy-5"),
-    ("C16", "Strain B", "EV"),
-    ("C17", "Strain B", "dpy-5"),
+    item
+    for strain, c_ev, c_dpy in dpy_strain_pairs()
+    for item in ((c_ev, strain, "EV"), (c_dpy, strain, "dpy-5"))
 ]
 
 
@@ -109,7 +114,7 @@ def get_img_and_mask(fn: str):
 # !ai can you make sure the images are laid with absolute sizing so worms are comparable - include a master scale bar as well on each page
 # !ai shall we image this by gradient? https://coolors.co/ea8c55-c75146-ad2e24-81171b-540804 --- colour by gradient based on the dumpyness - normal is #EA8C55 and dumpy is #540804, and colour everything in between accordingly
 
-pdf_path = OUT_DIR / "supp_all_worms_qc.pdf"
+pdf_path = FIGURES_DIR / "supp_all_worms_qc.pdf"
 with PdfPages(pdf_path) as pdf:
     for cond, strain, rnai in GROUPS:
         sub = df[df["condition"] == cond].sort_values("bl_bw", ascending=True).reset_index(drop=True)
