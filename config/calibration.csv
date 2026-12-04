@@ -1,0 +1,5 @@
+magnification,px_per_um,source
+4.5,6.8235,"measured: 20 notches x 10 um = 200 um = 1364.7 px at 4.5x (IMG02015)"
+2.5,3.7908,"derived: 6.8235 x 2.5/4.5 (same 3264 px sensor, linear zoom assumed)"
+1.4,2.1229,"derived: 6.8235 x 1.4/4.5 (linear zoom assumed)"
+0.67,0.5978,"derived: 6.8235 x 0.67/4.5, then x 1920/3264 for the 1920x1080 captures"

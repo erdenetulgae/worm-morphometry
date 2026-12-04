@@ -1,0 +1,23 @@
+{
+  "segmenter": "twardis",
+  "sam_model": "facebook/sam2.1-hiera-large",
+  "classifier_model": "lillyguisnet/celegans-classifier-vit-h-14-finetuned",
+  "twardis_params": {
+    "pred_iou_thresh": 0.6,
+    "stability_score_thresh": 0.6,
+    "points_per_crop": 32,
+    "points_per_batch": 16,
+    "crops_n_layers": 1,
+    "min_area": 50,
+    "drop_edge": true,
+    "worm_prob_thresh": 0.25,
+    "overlap_thresh": 0.85
+  },
+  "target_px_per_um": 1.0,
+  "fallback_px_per_um": 3.7908,
+  "n_images": 55,
+  "n_conditions": 15,
+  "torch": "2.14.1+cu130",
+  "transformers": "5.24.1",
+  "gpu": "Tesla T4"
+}

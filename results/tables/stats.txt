@@ -1,0 +1,38 @@
+metric = length_um   (n objects = 530)
+excluded by plausibility guard (length > 3x that image's median): 21
+
+            n  length_mean  length_sd  length_median  wl_ratio_median  width_median_px
+condition                                                                             
+C11         5          NaN        NaN            NaN         0.130033        22.744800
+C12        26   151.114896  38.112073     141.903066         0.080697        44.207945
+C13        41   119.346630  49.071576     103.568542         0.099132        37.908000
+C15        35   146.778466  59.269887     122.710678         0.103642        26.852797
+C16        52   196.875562  95.649409     162.231493         0.080737        45.489600
+C17        46   182.048731  74.030655     158.438600         0.077195        45.489600
+C19        30   175.872026  79.465267     148.842219         0.140251        12.000000
+C1A         4   118.022105   8.734633     118.559610         0.169350        12.000000
+C1B        35   146.272217  64.001983     127.664061         0.140763        10.182338
+C1C        65   179.739613  83.948905     143.235876         0.117872         9.895454
+C1D        65   147.446268  57.055233     125.858451         0.133871        10.182338
+C6          3   122.396970   9.066804     117.811183         0.100069        45.489600
+C7         25   155.971065  48.074489     150.124892         0.085869        47.950249
+C8         59   134.883042  44.281035     128.225397         0.088197        44.207945
+C9         39   167.910317  88.350640     136.124892         0.078632        42.888006
+
+Kruskal-Wallis across conditions: H=77.94, p=2.683e-11
+C13 vs pooled EV control: Mann-Whitney U=1537, p=1.129e-05
+C15 vs pooled EV control: Mann-Whitney U=2014, p=0.1452
+C17 vs pooled EV control: Mann-Whitney U=4321, p=0.0001684
+C19 vs pooled EV control: Mann-Whitney U=2189, p=0.5778
+C1A vs pooled EV control: Mann-Whitney U=112, p=0.04491
+C1B vs pooled EV control: Mann-Whitney U=1865, p=0.04303
+C1C vs pooled EV control: Mann-Whitney U=4820, p=0.3444
+C1D vs pooled EV control: Mann-Whitney U=3576, p=0.02401
+C6 vs pooled EV control: Mann-Whitney U=102, p=0.1383
+C7 vs pooled EV control: Mann-Whitney U=1856, p=0.5073
+C9 vs pooled EV control: Mann-Whitney U=2639, p=0.9092
+
+Caveats to carry into the write-up:
+- skeleton length over-reads curved worms vs a manual call (report major_axis_px alongside).
+- width:length ratio is the stage-robust dumpy metric; absolute length is stage-dependent.
+- if no calibration.csv was supplied, lengths are in pixels and comparable only within one magnification.

@@ -1,0 +1,55 @@
+301 masks: 215 kept, 86 rejected
+
+==============================================================================
+1. FUSION ARTEFACT in the elongated tail
+==============================================================================
+  N2 (C9): EV p95 = 14.684; 6/27 kept animals above it
+     C9_f06_IMG02041__obj05           blbw=16.951  L= 574.7 (1.15x)  A= 16999.9 (0.96x)  branch=0 ep=2
+     C9_f07_IMG02042__obj03           blbw=16.307  L= 509.7 (1.02x)  A= 14542.6 (0.82x)  branch=0 ep=2
+     C9_f06_IMG02041__obj03           blbw=15.744  L= 675.2 (1.35x)  A= 23797.0 (1.35x)  branch=0 ep=2
+     C9_f07_IMG02042__obj07           blbw=15.218  L= 416.0 (0.83x)  A= 10217.2 (0.58x)  branch=0 ep=2
+     C9_f07_IMG02042__obj04           blbw=15.042  L= 510.0 (1.02x)  A= 13953.4 (0.79x)  branch=0 ep=2
+     C9_f07_IMG02042__obj05           blbw=14.964  L= 467.8 (0.94x)  A= 12272.1 (0.70x)  branch=0 ep=2
+  Strain A (C13): EV p95 = 16.727; 0/24 kept animals above it
+     (none)
+  Strain B (C17): EV p95 = 14.028; 3/36 kept animals above it
+     C17_f03_IMG02028__obj09          blbw=15.427  L= 584.8 (0.99x)  A= 18710.0 (0.76x)  branch=0 ep=2
+     C17_f03_IMG02028__obj08          blbw=14.419  L= 637.4 (1.08x)  A= 22446.2 (0.92x)  branch=0 ep=2
+     C17_f06_IMG02031__obj08          blbw=14.163  L= 578.2 (0.98x)  A= 21282.2 (0.87x)  branch=0 ep=2
+
+  A fused end-to-end double shows BOTH length ~2x AND area ~2x. Pure stage/age
+  differences move length and width together, i.e. along the growth diagonal.
+
+   cond   role    n    med L     med A  n L>1.6x  n A>1.6x
+     C8     EV   52    476.3   17819.0         0         1
+     C9  dpy-5   27    499.0   17632.2         0         0
+    C12     EV   24    537.9   20649.9         0         0
+    C13  dpy-5   24    353.1   10303.4         1         8
+    C16     EV   32    541.4   20348.2         1         3
+    C17  dpy-5   36    591.8   24493.9         0         0
+
+==============================================================================
+2. WIDTH QUANTISATION: does the group difference survive an independent estimator?
+==============================================================================
+    strain       metric   EV med  dpy med   ratio    p (MWU)
+        N2     DT width   11.347   12.705   1.120     0.0041
+        N2  area/length   13.195   14.956   1.133      0.017
+  Strain A     DT width   12.567    9.542   0.759    0.00027
+  Strain A  area/length   14.314   11.238   0.785    3.9e-05
+  Strain B     DT width   12.258   12.711   1.037       0.41
+  Strain B  area/length   14.461   14.671   1.015       0.99
+
+==============================================================================
+3. EXCLUSION BIAS: are the animals we dropped different from the ones we kept?
+==============================================================================
+   cond  kept  rej  kept med L  rej med L  kept blbw  rej blbw      p(L)   p(blbw)
+     C8    52    9       476.3      648.9     11.347     9.728      0.13       0.2
+     C9    27   12       499.0      722.0     12.705    12.400   8.1e-05      0.84
+    C12    24    4       537.9      164.9     12.567     9.162      0.11      0.13
+    C13    24   17       353.1      424.1      9.542    11.816       0.3      0.74
+    C16    32   21       541.4      939.1     12.258    13.137   1.4e-05      0.19
+    C17    36   15       591.8      736.3     12.711    14.028   0.00062      0.75
+
+  Rejected objects are expected to be LONGER (merged clumps) since fragments are
+  short. A condition with a large rejected pile therefore contributes only a
+  filtered subset of that plate to the phenotype estimate.

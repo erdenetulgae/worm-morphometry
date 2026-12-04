@@ -1,0 +1,39 @@
+units: px at the working resolution; divide by 3.7908 for um at 2.5x
+
+length distribution per condition (a stage shift shows up here first):
+   cond    n    L p10    L med    L p90    W med      A med
+     C8   52    349.4    476.3    551.6    43.55    17819.0
+     C9   27    425.7    499.0    558.6    38.28    17632.2
+    C12   24    476.8    537.9    665.9    44.85    20649.9
+    C13   24    271.7    353.1    489.5    37.91    10303.4
+    C16   32    361.1    541.4    646.7    44.21    20348.2
+    C17   36    523.1    591.8    648.9    47.03    24493.9
+        N2: length C8 med 476 vs C9 med 499  p=0.31  ratio 1.048
+  Strain A: length C12 med 538 vs C13 med 353  p=7.9e-07  ratio 0.656
+  Strain B: length C16 med 541 vs C17 med 592  p=0.0097  ratio 1.093
+
+============================================================================================
+LENGTH-MATCHED WIDTH (within pooled-length quartiles)
+  If width differs at matched length, the shape change is real and not stage composition.
+============================================================================================
+  N2 (C8 EV n=52 vs C9 dpy-5 n=27)
+        len bin (px)  n EV  n dpy    W EV   W dpy  W dpy/EV  B6/BW EV  B6/BW dpy     p(W)
+    [   205,   444]    14      6   36.91   31.26     0.847     10.35      13.27     0.38
+    [   444,   486]    14      5   41.43   37.91     0.915     11.17      11.98     0.78
+    [   486,   521]    12      8   43.55   40.77     0.936     11.63      12.01     0.61
+    [   521,   675]    12      8   46.87   41.86     0.893     11.51      14.03    0.048
+
+  Strain A (C12 EV n=24 vs C13 dpy-5 n=24)
+        len bin (px)  n EV  n dpy    W EV   W dpy  W dpy/EV  B6/BW EV  B6/BW dpy     p(W)
+    [   222,   354]     0     12   (too few)
+    [   354,   487]     3      9   33.91   46.12     1.360     11.48       9.65     0.85
+    [   487,   544]    11      1   (too few)
+    [   544,   756]    10      2   (too few)
+
+  Strain B (C16 EV n=32 vs C17 dpy-5 n=36)
+        len bin (px)  n EV  n dpy    W EV   W dpy  W dpy/EV  B6/BW EV  B6/BW dpy     p(W)
+    [   251,   536]    13      4   38.66   38.28     0.990     11.83      12.13     0.77
+    [   536,   575]     7     10   44.21   45.80     1.036     12.34      12.25    0.054
+    [   575,   613]     6     11   46.72   46.12     0.987     12.59      13.04      0.8
+    [   613,  1143]     6     11   49.40   53.07     1.074     13.09      13.00     0.72
+

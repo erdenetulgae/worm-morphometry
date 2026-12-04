@@ -1,0 +1,27 @@
+# ---- data: never published ----
+raw/
+renamed/
+renamed_v2/
+*.JPG
+*.jpg
+*.AVI
+*.avi
+*.mp4
+
+# ---- regenerable / large intermediates ----
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+*.npz
+supp_grids/
+qc_tinder_crops/
+bench_crops/
+head_run/
+head_pilot/
+qc_skeleton/
+supp_all_worms_qc.pdf
+
+# ---- editor / OS cruft ----
+.~lock.*#
+.DS_Store
+*.bak

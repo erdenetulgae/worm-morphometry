@@ -1,0 +1,33 @@
+195 blinded-QC worms. n = 1 plate per condition: between-plate variance is NOT identifiable.
+BL/BW = length/width, so DUMPY = LOW value; affected animals sit in the LOW tail.
+
+ cond   role    n  median      SD       95% CI on SD     IQR    CV%  %<EVp5  %>EVp95
+   C8     EV   52  11.347  1.9015      [1.391,2.395]   2.120   16.7    5.8%     5.8%
+   C9  dpy-5   27  12.705  2.1080      [1.640,2.466]   3.148   16.4    0.0%    22.2%
+       N2 EV reference: median=11.347  p5=8.979  p95=14.684
+
+  C12     EV   24  12.567  1.8133      [1.194,2.219]   2.013   13.9    8.3%     8.3%
+  C13  dpy-5   24   9.542  2.3665      [1.721,2.893]   3.167   23.2   58.3%     0.0%
+       Strain A EV reference: median=12.567  p5=10.992  p95=16.727
+
+  C16     EV   32  12.258  2.4577      [0.902,3.833]   1.098   19.7    6.2%     6.2%
+  C17  dpy-5   36  12.711  1.2457      [0.909,1.537]   1.588   10.0    0.0%     8.3%
+       Strain B EV reference: median=12.258  p5=8.968  p95=14.028
+
+Brown-Forsythe (variance homogeneity, EV vs dpy-5):
+        N2: W= 1.629  p=0.2057  variance ratio (dpy-5/EV) = 1.23x
+  Strain A: W= 1.676  p=0.202  variance ratio (dpy-5/EV) = 1.70x
+  Strain B: W= 0.348  p=0.5573  variance ratio (dpy-5/EV) = 0.26x
+
+Two-component Gaussian mixture on the dpy-5 group (dumpy-side = mean below EV median):
+        N2: mu=11.17 sd=1.04 w=53%  |  mu=14.66 sd=1.21 w=47%
+           affected fraction (mean >10% below EV median) = 0.0%   dBIC(2 vs 1 component) = -6.1
+  Strain A: mu=8.82 sd=1.52 w=65% (DUMPY)  |  mu=12.72 sd=1.07 w=35%
+           affected fraction (mean >10% below EV median) = 64.9%   dBIC(2 vs 1 component) = -7.5
+  Strain B: mu=12.39 sd=1.32 w=83%  |  mu=13.04 sd=0.24 w=17%
+           affected fraction (mean >10% below EV median) = 0.0%   dBIC(2 vs 1 component) = -8.3
+
+Read: a partial-but-penetrant clone inflates variance and puts an identifiable
+minority or majority component on the dumpy side of the control median. A clone that
+does nothing leaves variance and both tails at control levels. Quote the affected
+fraction and the variance ratio, and state the n=1 plate limitation.
