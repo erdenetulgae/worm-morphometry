@@ -1,7 +1,7 @@
 # The Colab segmentation stage
 
 This stage is off-machine, so its contract is invisible from the repository root. It is
-written down here because two parts of it fail *silently* if you get them wrong.
+written down here because two parts of it fail *silently* when configured incorrectly.
 
 ## Input
 

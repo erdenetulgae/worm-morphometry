@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,7 +8,15 @@ version = "1.0.0"
 description = "Brightfield segmentation and body morphometry for C. elegans RNAi screens"
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Erka Enkhbold" }]
+keywords = ["C. elegans", "RNAi", "morphometry", "quantitative imaging", "bioimage analysis"]
+classifiers = [
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
 dependencies = [
     "numpy",
     "pandas",
@@ -21,6 +29,9 @@ dependencies = [
 [project.optional-dependencies]
 # Only needed by analysis/selector_benchmark.py
 selector = ["torch", "torchvision"]
+
+[project.urls]
+Repository = "https://github.com/erdenetulgae/worm-morphometry"
 
 [tool.setuptools.packages.find]
 where = ["src"]

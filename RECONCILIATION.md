@@ -60,7 +60,7 @@ and not 210 MB: a fresh repository keeps junk out of history instead of rewritin
 
 **Third-party images.** A `_mocktest/` harness in the old tree was assembled from
 web-sourced microscopy images and carried a visible "© Microscope World" watermark.
-Publishing someone else's images in a repository about our own data would be an
+Publishing someone else's images in a repository about this project's own data would be an
 own-goal, so it was excluded rather than migrated. Any example data here is the
 project's own.
 
@@ -190,7 +190,7 @@ Three further limitations a reader should carry:
   measured.
 - **n = 1 plate per condition.** Between-plate variance is not identifiable, so plate
   and treatment are confounded for every condition. This is the single biggest
-  statistical limitation; the fix is more plates, not more animals.
+  statistical limitation; resolving it requires more plates, not more animals.
 - **The plate map is not in the primary source material.** The practical's own data
   table has no strain or treatment column. `config/plates.csv` encodes the map as it is
   known; the residual uncertainty is in section 6.

@@ -46,7 +46,7 @@ per-object measurements  ->  analysis/  ->  results/
 
 Steps 1–3 and 4–5 are one package with one CLI; the Colab stage is a notebook because it
 needs a GPU. Its exact input/output contract, including the two details that fail
-silently if you get them wrong, is in [docs/COLAB_HANDOFF.md](docs/COLAB_HANDOFF.md).
+silently when configured incorrectly, is in [docs/COLAB_HANDOFF.md](docs/COLAB_HANDOFF.md).
 
 ## Install
 
@@ -55,8 +55,8 @@ pip install -e .          # or: pip install -r requirements.txt
 ```
 
 Python 3.10+. The Colab stage is separate and installs its own GPU dependencies in the
-notebook. The only core dependency worth flagging is `scikit-image`, which `measure`
-needs to skeletonise masks.
+notebook. The one core dependency with a functional role is `scikit-image`, which
+`measure` needs to skeletonise masks.
 
 ## Use
 
@@ -81,8 +81,8 @@ python -m worm_morphometry review --clicks qc_review
 python -m worm_morphometry review --clicks qc_review --analyze
 ```
 
-`review` needs the original photographs, which are not shipped here (see below). Point
-it at your own with `--photos DIR`.
+`review` requires the original photographs, which are not distributed with this
+repository (see Data, below). Supply their location with `--photos DIR`.
 
 Then run the analysis:
 
@@ -129,7 +129,8 @@ file's name says what it does.
 - **The geometric gate** (`qc.geometric_gate`) is the alternative, model-free cross-check:
   a deterministic rule flagging rings, branched clusters and per-condition size outliers.
   `analysis/artefact_audit.py` and `exclusion_bound.py` quantify how far it agrees with the
-  human call. Two methods that agree are worth more than either alone.
+  human call. Agreement between an independent deterministic rule and the human call is
+  what establishes that neither is artefactual.
 
 ## Data
 
@@ -146,7 +147,7 @@ are gitignored. What does ship:
 
 ## Results
 
-Six of the eighteen imaged conditions form the body-length arm. Against each strain's own
+Six of the imaged conditions form the body-length arm. Against each strain's own
 empty-vector control, on blinded-QC-validated animals (301 reviewed, 215 kept):
 
 | strain | effect | Holm-adjusted p |
@@ -162,16 +163,65 @@ rather than shipping a model.
 
 ## Limitations
 
-Stated in full in [RECONCILIATION.md](RECONCILIATION.md) §5. The three that matter most:
+Stated in full in [RECONCILIATION.md](RECONCILIATION.md) §5. The three most consequential:
 
 - **n = 1 plate per condition.** Between-plate variance is not identifiable, so plate and
-  treatment are confounded for every condition. The fix is more plates, not more animals.
+  treatment are confounded for every condition. Resolving this requires more plates, not
+  more animals.
 - **No molecular readout of knockdown.** Knockdown is inferred from phenotype, never measured.
 - **Strain identities are unconfirmed.** A and B are hypothesised, on the basis of their
   *dpy-5* responses, to be an enhanced-RNAi (Eri) and an RNAi-resistant background.
 
-## Citing and licence
+## Citation
 
-MIT — see [LICENSE](LICENSE). If you use this, cite the segmentation method it depends on:
-TWARDIS (Guisnet and Hendricks), built on SAM2 and on the SAM2-based mask generation
-pipeline from Hugging Face `transformers`.
+Segmentation is performed by TWARDIS, which this pipeline calls rather than
+reimplements. Work reporting results from this repository should cite the segmentation
+method and the models it is built on.
+
+**Segmentation method**
+
+> Guisnet, A., & Hendricks, M. (2026). Large vision model framework for automated
+> *C. elegans* analysis: From static morphometry to dynamic neural activity.
+> *PLoS Computational Biology*, 22(7), e1013441.
+> https://doi.org/10.1371/journal.pcbi.1013441
+
+TWARDIS source: https://github.com/lillyguisnet/TWARDISv0.1. Its multiworm morphometry
+pipeline generates masks with SAM and filters them with a fine-tuned ViT-H/14
+classifier, so the underlying models are also cited:
+
+> Kirillov, A., Mintun, E., Ravi, N., et al. (2023). Segment Anything.
+> *Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)*,
+> 4015-4026. https://arxiv.org/abs/2304.02643
+
+> Ravi, N., Gabeur, V., Hu, Y.-T., et al. (2024). SAM 2: Segment Anything in Images and
+> Videos. *arXiv preprint* arXiv:2408.00714. https://arxiv.org/abs/2408.00714
+
+The fine-tuned worm/not-worm classifier is published at
+https://huggingface.co/lillyguisnet/celegans-classifier-vit-h-14-finetuned. Mask
+generation is run through the SAM implementation in Hugging Face Transformers:
+
+> Wolf, T., Debut, L., Sanh, V., et al. (2020). Transformers: State-of-the-Art Natural
+> Language Processing. *Proceedings of the 2020 Conference on Empirical Methods in
+> Natural Language Processing: System Demonstrations*, 38-45.
+> https://aclanthology.org/2020.emnlp-demos.6
+
+**This repository**
+
+Machine-readable metadata for this software is in `CITATION.cff`.
+
+```bibtex
+@software{enkhbold2026wormmorphometry,
+  author = {Enkhbold, Erka},
+  title  = {worm-morphometry: morphometric analysis of a C. elegans RNAi screen},
+  year   = {2026},
+  url    = {https://github.com/erdenetulgae/worm-morphometry}
+}
+```
+
+## Licence
+
+Released under the MIT License. See [LICENSE](LICENSE).
+
+The MIT terms cover the source code in this repository. The segmentation models
+(TWARDIS, SAM, SAM 2 and the fine-tuned classifier) are not redistributed here and
+remain under their own licences, which govern their reuse.

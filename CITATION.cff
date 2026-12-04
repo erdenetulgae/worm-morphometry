@@ -1,0 +1,45 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "worm-morphometry: morphometric analysis of a C. elegans RNAi screen"
+abstract: >-
+  Analysis pipeline for a 15-condition RNAi screen in Caenorhabditis elegans, testing
+  dpy-5 (body length), unc-22 (twitching) and bli-3 (blistering) against the wild type
+  and two uncharacterised genetic backgrounds. The package covers data ingestion and
+  packaging, mask measurement, blinded human quality control, the body-length arm and
+  its statistics, and the validation reports that test the arm's assumptions. Salient
+  limitation: one plate per condition, so plate and treatment are confounded throughout.
+  Image segmentation is performed off-machine by TWARDIS and is not part of this package.
+type: software
+authors:
+  - family-names: Enkhbold
+    given-names: Erka
+    affiliation: Imperial College London
+version: "1.0.0"
+date-released: "2026-12-04"
+license: MIT
+repository-code: "https://github.com/erdenetulgae/worm-morphometry"
+url: "https://github.com/erdenetulgae/worm-morphometry"
+keywords:
+  - C. elegans
+  - RNAi
+  - morphometry
+  - quantitative imaging
+  - bioimage analysis
+  - reproducibility
+references:
+  - type: article
+    title: >-
+      Large vision model framework for automated C. elegans analysis: From static
+      morphometry to dynamic neural activity
+    authors:
+      - family-names: Guisnet
+        given-names: Aurélie
+      - family-names: Hendricks
+        given-names: Michael
+    year: 2026
+    journal: PLOS Computational Biology
+    volume: 22
+    issue: 7
+    start: e1013441
+    doi: "10.1371/journal.pcbi.1013441"
+    url: "https://doi.org/10.1371/journal.pcbi.1013441"
