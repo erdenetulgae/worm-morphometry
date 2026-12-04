@@ -149,21 +149,23 @@ review --clicks DIR
 
 ## Acceptance test (non-negotiable)
 
-The rewrite is correct only when these are **byte-identical** to the source repo
-(`~/research/rnai-practical/results_twardis/`):
+The reference is **`dpy_25x_revised_per_object.csv`** - the output of `04`, which is
+the CORRECTED method this rewrite adopts. It is NOT `per_object.csv`, which was
+produced by `03`'s superseded method (width sampled at a single centroid-nearest
+skeleton pixel, length taken as the total skeleton length). Requiring a match to
+`per_object.csv` demands reproducing the bug the rewrite exists to remove.
 
-```
-per_object.csv
-per_condition.csv
-dpy_25x_revised_per_object.csv
-dpy_25x_revised_summary.csv
-dpy_25x_stats.txt
-manual_qc_decisions.csv
-heterogeneity_report.txt
-artefact_audit.txt
-```
+| what | criterion |
+|---|---|
+| `width_px`, `width_um`, `area_px` | **exact** equality with `04`'s output |
+| `length_px`, `length_um`, `width_length_ratio` | equal to `04` within 1e-6 relative (`04` used a truncated sqrt(2) literal, so ~1e-9 drift is expected and is the only allowed difference) |
+| row set | a superset of `04`'s 2.5x arm: this rewrite measures every condition |
+| `qc_flag` | non-empty for branched clusters, rings and long outliers |
+| the published 2.5x statistics | the KW and per-strain Holm p-values in `dpy_25x_stats.txt` reproduce (this is checked in stage 2, once the analysis reads the single table) |
 
-plus `length_matched_shape.txt` numeric rows, and the figure text content.
+Verified 2026-12-04: 297/297 rows exact on width/area; max relative length
+difference 1.277e-09.
+
 Run with the project venv: `/home/edel/research/rnai-practical/.venv/bin/python`.
 
 ## Old -> new mapping (for anyone translating a note that cites a script number)

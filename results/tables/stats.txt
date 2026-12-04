@@ -1,33 +1,33 @@
-metric = length_um   (n objects = 530)
-excluded by plausibility guard (length > 3x that image's median): 21
+metric = length_um   (n objects = 417)
+excluded by plausibility guard (length > 3x that image's median): 134
 
             n  length_mean  length_sd  length_median  wl_ratio_median  width_median_px
 condition                                                                             
-C11         5          NaN        NaN            NaN         0.130033        22.744800
-C12        26   151.114896  38.112073     141.903066         0.080697        44.207945
-C13        41   119.346630  49.071576     103.568542         0.099132        37.908000
-C15        35   146.778466  59.269887     122.710678         0.103642        26.852797
-C16        52   196.875562  95.649409     162.231493         0.080737        45.489600
-C17        46   182.048731  74.030655     158.438600         0.077195        45.489600
-C19        30   175.872026  79.465267     148.842219         0.140251        12.000000
-C1A         4   118.022105   8.734633     118.559610         0.169350        12.000000
-C1B        35   146.272217  64.001983     127.664061         0.140763        10.182338
-C1C        65   179.739613  83.948905     143.235876         0.117872         9.895454
-C1D        65   147.446268  57.055233     125.858451         0.133871        10.182338
-C6          3   122.396970   9.066804     117.811183         0.100069        45.489600
-C7         25   155.971065  48.074489     150.124892         0.085869        47.950249
-C8         59   134.883042  44.281035     128.225397         0.088197        44.207945
-C9         39   167.910317  88.350640     136.124892         0.078632        42.888006
+C11         5          NaN        NaN            NaN         0.135706        22.744800
+C12        23   144.452898  21.002739     141.024387         0.080828        44.207945
+C13        29   102.019864  35.080444      93.396970         0.105966        33.905946
+C15        21   111.925806  29.285356     108.112698         0.105505        25.474800
+C16        36   149.815586  51.165909     144.039105         0.081999        44.207945
+C17        37   154.848064  19.508682     156.154329         0.079120        47.950249
+C19        23   142.940465  54.094271     130.502897         0.146083        12.000000
+C1A         4   118.022105   8.734633     118.559610         0.160795        11.091169
+C1B        32   129.539525  28.878754     127.592732         0.140400        10.457732
+C1C        45   132.505044  38.551086     128.697287         0.132183         9.895454
+C1D        57   133.058312  45.277165     124.539907         0.137753        10.182338
+C6          3   122.396970   9.066804     117.811183         0.092418        44.848772
+C7         18   144.655123  35.628175     146.311183         0.084733        45.489600
+C8         53   122.881847  22.720528     125.468037         0.088627        44.207945
+C9         31   135.758360  30.256003     132.982756         0.082162        38.658726
 
-Kruskal-Wallis across conditions: H=77.94, p=2.683e-11
-C13 vs same-magnification EV control: Mann-Whitney U=1537, p=1.129e-05
-C17 vs same-magnification EV control: Mann-Whitney U=4321, p=0.0001684
-C19 vs same-magnification EV control: Mann-Whitney U=738, p=0.0649
-C1C vs same-magnification EV control: Mann-Whitney U=1626, p=0.01608
-C1D vs same-magnification EV control: Mann-Whitney U=1353, p=0.5682
-C6 vs same-magnification EV control: Mann-Whitney U=102, p=0.1383
-C7 vs same-magnification EV control: Mann-Whitney U=1856, p=0.5073
-C9 vs same-magnification EV control: Mann-Whitney U=2639, p=0.9092
+Kruskal-Wallis across conditions: H=96.06, p=9.587e-15
+C13 vs same-magnification EV control: Mann-Whitney U=689, p=1.873e-06
+C17 vs same-magnification EV control: Mann-Whitney U=3195, p=8.14e-07
+C19 vs same-magnification EV control: Mann-Whitney U=478, p=0.3237
+C1C vs same-magnification EV control: Mann-Whitney U=886, p=0.4759
+C1D vs same-magnification EV control: Mann-Whitney U=1053, p=0.8344
+C6 vs same-magnification EV control: Mann-Whitney U=99, p=0.2294
+C7 vs same-magnification EV control: Mann-Whitney U=1231, p=0.1337
+C9 vs same-magnification EV control: Mann-Whitney U=1622, p=0.5782
 
 Caveats to carry into the write-up:
 - skeleton length over-reads curved worms vs a manual call (report major_axis_px alongside).
