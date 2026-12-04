@@ -10,7 +10,7 @@ length distribution per condition (a stage shift shows up here first):
     C17   36    523.1    591.8    648.9    47.03    24493.9
         N2: length C8 med 476 vs C9 med 499  p=0.31  ratio 1.048
   Strain A: length C12 med 538 vs C13 med 353  p=7.9e-07  ratio 0.656
-  Strain B: length C16 med 541 vs C17 med 592  p=0.0097  ratio 1.093
+  Strain B: length C16 med 541 vs C17 med 592  p=0.0095  ratio 1.093
 
 ============================================================================================
 LENGTH-MATCHED WIDTH (within pooled-length quartiles)

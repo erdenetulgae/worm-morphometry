@@ -115,7 +115,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_meas.add_argument(
         "--min-area",
         type=int,
-        default=200,
+        default=50,
         help="Drop objects smaller than this area (downscaled px)",
     )
     p_meas.set_defaults(func=_cmd_measure)

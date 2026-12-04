@@ -10,7 +10,7 @@ from skimage import io
 from skimage.measure import regionprops
 
 from .geometry import midbody_width, skeleton_diagnostics
-from .qc import apply_plausibility_guard, flag_clumps_and_rings
+from .qc import geometric_gate
 from .summarise import format_stats_report, select_length_metric, summarise_conditions
 
 OUTPUT_COLUMNS: list[str] = [
@@ -30,6 +30,11 @@ OUTPUT_COLUMNS: list[str] = [
     "minor_axis_px",
     "curl",
     "solidity",
+    # QC evidence: skeleton length not on the longest path, and skeleton endpoints.
+    # Shipped because the validation analysis needs them and re-reading every mask
+    # to recompute them is wasteful.
+    "extra_branch_px",
+    "n_endpoints",
     "qc_flag",
 ]
 
@@ -54,7 +59,7 @@ def measure_masks(
     manifest_csv: Path | str,
     calibration_csv: Path | str | None = None,
     *,
-    min_area: int = 200,
+    min_area: int = 50,
 ) -> pd.DataFrame:
     """Measure every segmented object across label masks and apply the plausibility guard."""
     masks_root = Path(masks_dir)
@@ -129,8 +134,9 @@ def measure_masks(
     if per_object.empty:
         raise SystemExit("no objects measured - check --masks / --objects paths")
 
-    per_object = flag_clumps_and_rings(per_object)
-    per_object, _ = apply_plausibility_guard(per_object, factor=3.0)
+    # The full deterministic gate, so qc_flag is final in this table and nothing
+    # downstream has to re-read masks to decide what a clean object is.
+    per_object = geometric_gate(per_object)
     return per_object[OUTPUT_COLUMNS]
 
 

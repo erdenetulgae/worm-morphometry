@@ -1,33 +1,33 @@
-metric = length_um   (n objects = 417)
-excluded by plausibility guard (length > 3x that image's median): 134
+metric = length_um   (n objects = 421)
+excluded by plausibility guard (length > 3x that image's median): 151
 
             n  length_mean  length_sd  length_median  wl_ratio_median  width_median_px
 condition                                                                             
-C11         5          NaN        NaN            NaN         0.135706        22.744800
-C12        23   144.452898  21.002739     141.024387         0.080828        44.207945
-C13        29   102.019864  35.080444      93.396970         0.105966        33.905946
-C15        21   111.925806  29.285356     108.112698         0.105505        25.474800
-C16        36   149.815586  51.165909     144.039105         0.081999        44.207945
-C17        37   154.848064  19.508682     156.154329         0.079120        47.950249
-C19        23   142.940465  54.094271     130.502897         0.146083        12.000000
+C11        19          NaN        NaN            NaN         0.191219        22.744800
+C12        24   139.516134  31.730986     140.453319         0.081446        44.207945
+C13        27    98.678299  33.460044      92.911688         0.105966        33.035975
+C15        20   108.046612  23.877343     108.012193         0.105647        25.115928
+C16        34   142.237492  40.983826     143.524387         0.081999        44.207945
+C17        36   154.641981  19.744527     156.104076         0.078677        47.950249
+C19        22   134.682686  37.715465     130.330693         0.149547        11.683282
 C1A         4   118.022105   8.734633     118.559610         0.160795        11.091169
-C1B        32   129.539525  28.878754     127.592732         0.140400        10.457732
-C1C        45   132.505044  38.551086     128.697287         0.132183         9.895454
-C1D        57   133.058312  45.277165     124.539907         0.137753        10.182338
+C1B        31   125.318992  16.515705     127.521402         0.140795        10.457732
+C1C        45   131.877361  39.432673     128.697287         0.132183         9.895454
+C1D        56   126.342458  35.087419     123.750215         0.141059        10.182338
 C6          3   122.396970   9.066804     117.811183         0.092418        44.848772
 C7         18   144.655123  35.628175     146.311183         0.084733        45.489600
-C8         53   122.881847  22.720528     125.468037         0.088627        44.207945
-C9         31   135.758360  30.256003     132.982756         0.082162        38.658726
+C8         52   121.509055  20.603504     125.468037         0.088132        43.547976
+C9         30   133.378088  27.664040     132.311183         0.080435        38.471045
 
-Kruskal-Wallis across conditions: H=96.06, p=9.587e-15
-C13 vs same-magnification EV control: Mann-Whitney U=689, p=1.873e-06
-C17 vs same-magnification EV control: Mann-Whitney U=3195, p=8.14e-07
-C19 vs same-magnification EV control: Mann-Whitney U=478, p=0.3237
-C1C vs same-magnification EV control: Mann-Whitney U=886, p=0.4759
-C1D vs same-magnification EV control: Mann-Whitney U=1053, p=0.8344
-C6 vs same-magnification EV control: Mann-Whitney U=99, p=0.2294
-C7 vs same-magnification EV control: Mann-Whitney U=1231, p=0.1337
-C9 vs same-magnification EV control: Mann-Whitney U=1622, p=0.5782
+Kruskal-Wallis across conditions: H=103.30, p=3.792e-16
+C13 vs same-magnification EV control: Mann-Whitney U=578, p=9.342e-07
+C17 vs same-magnification EV control: Mann-Whitney U=3132, p=1.712e-07
+C19 vs same-magnification EV control: Mann-Whitney U=442, p=0.3544
+C1C vs same-magnification EV control: Mann-Whitney U=884, p=0.3493
+C1D vs same-magnification EV control: Mann-Whitney U=981, p=0.9967
+C6 vs same-magnification EV control: Mann-Whitney U=102, p=0.2643
+C7 vs same-magnification EV control: Mann-Whitney U=1248, p=0.07757
+C9 vs same-magnification EV control: Mann-Whitney U=1543, p=0.5886
 
 Caveats to carry into the write-up:
 - skeleton length over-reads curved worms vs a manual call (report major_axis_px alongside).

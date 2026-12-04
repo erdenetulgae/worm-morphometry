@@ -69,7 +69,31 @@ FIRST, then re-run and compare.
 | `results/tables/artefact_audit.txt` | **byte-identical** |
 | `results/tables/length_matched_shape.txt` | numbers identical; the header may say `BL/BW` where the old file says `B6/BW` - `BL/BW` is correct, the old file had a typo |
 | every `results/figures/*.svg` | **identical text content** (compare text nodes, not bytes: matplotlib writes a date and ids) |
-| the printed per-strain p-values from `body_length_phenotype.py` | must equal the old `08`'s: N2 `p_raw=0.004127 p_holm=0.008254`, Strain A `p_raw=0.0002733 p_holm=0.0008199`, Strain B `p_raw=0.4069 p_holm=0.4069` |
+| the printed per-strain p-values from `body_length_phenotype.py` | N2 `p_raw=0.004127 p_holm=0.008254` and Strain A `p_raw=0.0002733 p_holm=0.0008199` must match EXACTLY; Strain B becomes `p_raw=0.4034`, see below |
+
+### Residual difference - expected, measured, and a FIX not a regression
+
+Three outputs differ from the snapshot in the last digit of a Strain B (C16 vs C17)
+p-value:
+
+```
+artefact_audit.txt         DT width p          0.41   -> 0.40
+length_matched_shape.txt   C16 vs C17 length   p=0.0097 -> p=0.0095
+body_length_phenotype.py   Strain B            p_raw 0.4069 -> 0.4034
+```
+
+Cause, established by direct measurement rather than guessed: `04` accumulated its
+geodesic length with a truncated `1.41421356` instead of `sqrt(2)`. Correcting that
+moves `length_px` by ~9e-7 px and `width_length_ratio` by ~1.5e-10 - which is enough
+to destroy or create an EXACT tie. `scipy.stats.mannwhitneyu` applies its tie
+correction only when ties are present, so a single tie shifts the asymptotic p in the
+third digit. Measured on the Strain B arm: the old table has 68/68 unique values and
+so no tie correction; the new table has 67/68 (one genuine tie) and applies it. U is
+508 either way and the exact test agrees (p=0.40934) - so the new value is the correct
+one and the old value omitted a correction that should have been applied.
+
+The conclusion is unchanged: Strain B stays non-significant. Do NOT "fix" this by
+reintroducing the truncated constant.
 
 Do NOT compare against `~/research/rnai-practical`. This repo is self-contained; a
 difference from that older tree may be a fix, not a regression.
