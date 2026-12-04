@@ -38,6 +38,7 @@ worm-morphometry/
 │   ├── qc.py                      # PURE: plausibility guard, clump/ring flags, gate
 │   ├── measure.py                 # masks + objects + manifest -> per-object table
 │   ├── summarise.py               # per-condition summary, KW, EV Mann-Whitney
+│   ├── arm.py                     # load_dpy_arm(): the study's one analysis entry point
 │   ├── statistics.py              # KW, Mann-Whitney, Holm, bootstrap, BIC mixture
 │   ├── figures.py                 # all figure builders
 │   ├── review.py                  # blinded QC review server
@@ -48,6 +49,8 @@ worm-morphometry/
 │   ├── body_length_phenotype.py
 │   ├── cho2021_comparison.py
 │   ├── length_width_gating.py
+│   (the arm subset is written to results/tables/body_length_arm.csv, replacing the
+│    stale hand-copied dpy_25x_revised_per_object.csv)
 │   ├── phenotype_heterogeneity.py
 │   ├── heterogeneity_distributions.py
 │   ├── artefact_audit.py
