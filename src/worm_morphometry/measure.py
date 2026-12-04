@@ -156,7 +156,7 @@ def write_measurements(df: pd.DataFrame, tables_dir: Path | str) -> None:
 
 
 def write_overview_figure(df: pd.DataFrame, figures_dir: Path | str) -> Path:
-    """Render the two-panel condition boxplot figure into ``figures_dir/dpy_figure.png``."""
+    """Render the two-panel condition boxplot figure into ``figures_dir/fig_condition_overview.png``."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -187,7 +187,7 @@ def write_overview_figure(df: pd.DataFrame, figures_dir: Path | str) -> Path:
     for ax in axes:
         ax.tick_params(axis="x", rotation=90)
     fig.tight_layout()
-    out_path = figures / "dpy_figure.png"
+    out_path = figures / "fig_condition_overview.png"
     fig.savefig(out_path, dpi=200)
     plt.close(fig)
     return out_path

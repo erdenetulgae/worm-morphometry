@@ -727,7 +727,7 @@ def figure_length_width_gating(
             y=0.995,
         )
         fig.tight_layout()
-        out_png = dest / "dpy_25x_flow_gating.png"
+        out_png = dest / "fig_length_width_gating.png"
         fig.savefig(out_png, dpi=220, bbox_inches="tight")
         plt.close(fig)
 

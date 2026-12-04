@@ -116,6 +116,23 @@ re-run was needed. The one that ships is the calibrated one.
 
 **Two stale READMEs, both describing an abandoned approach.** Rewritten.
 
+**Superseded summary tables and confusingly-named outputs.** Four of the old
+`dpy_25x_*` files came from the geometric-gate-only path (`297 raw -> 291 after
+long-outlier -> 265 after clump guard`), not from the blinded-QC arm the figures use,
+and `04` no longer exists. They were dropped: `dpy_25x_stats.txt`,
+`dpy_25x_summary.csv`, `dpy_25x_revised_summary.csv`, and the old names
+`dpy_25x_manual_qc_summary.csv` / `dpy_25x_manual_qc_flow.png` (now
+`manual_qc_summary.csv` / `fig_manual_qc_flow.png`). An ad-hoc
+`processed_data_twardis.csv`, referenced by nothing and produced by nothing, went too,
+as did the vague `dpy_figure.png` and `dpy_25x_flow_gating.png` (now
+`fig_condition_overview.png` and `fig_length_width_gating.png`, so every figure follows
+the same `fig_*` convention).
+
+**Every file now in `results/` is written by a script in this repository** - the two
+exceptions are `manual_qc_decisions.csv`, which is irreplaceable human judgement, and
+`selector_benchmark.{csv,json}`, which the shipped `analysis/selector_benchmark.py`
+writes but which needs the optional torch extras and the raw photographs to regenerate.
+
 ## 3. Bugs fixed in the rewrite
 
 Beyond the conflicts above, the rewrite corrected two defects that would have produced

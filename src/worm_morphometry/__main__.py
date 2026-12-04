@@ -45,7 +45,7 @@ def _cmd_measure(args: argparse.Namespace) -> int:
     write_overview_figure(per_object, figures_dir)
     print(
         f"\nwrote {tables_dir}/per_object.csv, per_condition.csv, stats.txt "
-        f"and {figures_dir}/dpy_figure.png"
+        f"and {figures_dir}/fig_condition_overview.png"
     )
     return 0
 
