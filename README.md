@@ -1,5 +1,7 @@
 # worm-morphometry
 
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/erdenetulgae/worm-morphometry/blob/main/notebooks/colab_twardis_run.ipynb)
+
 Brightfield segmentation and body morphometry for *C. elegans* RNAi screens.
 
 Plate photographs go in; per-animal body length and midbody width come out; a blinded
@@ -11,6 +13,12 @@ The measurements and every figure and statistic in this repository come from thi
 pipeline. **[RECONCILIATION.md](RECONCILIATION.md) explains what was cut, what
 conflicted, and what this repository does not reproduce** — read it before quoting a
 number.
+
+![Segmentation examples](examples/segmentation_examples.png)
+
+*Raw brightfield on the left, SAM2 masks with skeleton and centreline on the right, for
+the wild-type control, Strain A's own control, and Strain A under dpy-5. The dpy-5 animals
+are visibly shorter and fatter. Frames in `examples/`.*
 
 ## The pipeline
 
