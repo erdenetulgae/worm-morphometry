@@ -13,7 +13,7 @@ The package is organised by responsibility, not by pipeline order:
     review      the blinded accept/reject review server
 
 The Colab stage (SAM2 + ViT worm classifier) is not Python here: it is a notebook,
-``notebooks/colab_segmentation.ipynb``. Its input/output contract is documented in
+``notebooks/colab_twardis_run.ipynb``. Its input/output contract is documented in
 ``docs/COLAB_HANDOFF.md``.
 """
 

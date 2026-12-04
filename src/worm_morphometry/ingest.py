@@ -342,7 +342,7 @@ def package_for_colab(
         f"{len(rows)} images, {total / 1e6:.1f} MB raw)"
     )
     print(
-        "Upload this zip to Drive, unzip it into MyDrive/rnai-practical/, "
+        "Upload this zip to Drive, unzip it into MyDrive/worm-morphometry/, "
         "then run the Colab notebook."
     )
     return out_path

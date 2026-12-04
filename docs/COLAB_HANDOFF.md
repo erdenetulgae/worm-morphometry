@@ -12,7 +12,7 @@ photos/            55 JPEGs, named <condition>_f<frame>_<original stem>.jpg
 manifest.csv       the condition / frame / magnification table for those files
 ```
 
-56 entries in total. Upload it to `MyDrive/rnai-practical/` and open
+56 entries in total. Upload it to `MyDrive/worm-morphometry/` and open
 `notebooks/colab_twardis_run.ipynb`. The notebook unpacks it into `photos/` and
 `manifest.csv` and, if more than one pack is present, deliberately picks the one with
 the most `photos/` entries so a leftover test pack cannot displace the real one.
@@ -31,7 +31,7 @@ the most `photos/` entries so a leftover test pack cannot displace the real one.
 ## Output
 
 ```
-MyDrive/rnai-practical/out/twardis/
+MyDrive/worm-morphometry/out/twardis/
     masks/<name>_mask.png          uint16 label image — one integer per animal
     qc/<name>_qc.png               overlay, for eyeballing
     objects_downscaled.csv         per-object properties + the downscale factor

@@ -32,8 +32,8 @@ raw/  IMG_*.JPG  VID_*.AVI
      ┌──────────────────────── off-machine: Google Colab, needs a GPU ────────────────────────┐
      │  notebooks/colab_twardis_run.ipynb                                                      │
      │  SAM2 (sam2.1-hiera-large) proposes masks; a ViT-H-14 classifier keeps the worm-like    │
-     │  ones. Input  = the zip, unpacked to MyDrive/rnai-practical/.                            │
-     │  Output = MyDrive/rnai-practical/out/twardis/{masks,qc,objects_downscaled.csv,           │
+     │  ones. Input  = the zip, unpacked to MyDrive/worm-morphometry/.                            │
+     │  Output = MyDrive/worm-morphometry/out/twardis/{masks,qc,objects_downscaled.csv,           │
      │           run_settings.json}.  Never writes into the photographs.                        │
      └─────────────────────────────────────────────────────────────────────────────────────────┘
   ▼   download out/twardis/ to colab_out/twardis/

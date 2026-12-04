@@ -1,10 +1,8 @@
-# Local pipeline dependencies for rnai-practical (01, 02, 02b, 03)
-# Note: Colab GPU segmentation (SAM2 + ViT) installs transformers/accelerate in Colab.
+# worm-morphometry: brightfield segmentation and body morphometry for C. elegans RNAi screens.
+# The Colab segmentation stage installs its own GPU dependencies (see docs/COLAB_HANDOFF.md).
 numpy
 pandas
 scipy
 scikit-image
 matplotlib
 pillow
-openpyxl
-ipykernel
