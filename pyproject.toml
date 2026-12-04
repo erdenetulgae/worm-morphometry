@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "worm-morphometry"
+version = "1.0.0"
+description = "Brightfield segmentation and body morphometry for C. elegans RNAi screens"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "numpy",
+    "pandas",
+    "scipy",
+    "scikit-image",
+    "matplotlib",
+    "pillow",
+]
+
+[project.optional-dependencies]
+# Only needed by analysis/selector_benchmark.py
+selector = ["torch", "torchvision"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
